@@ -1,16 +1,104 @@
 "use client";
 
-import { ArrowRight, Camera, CheckCircle2, CloudUpload, Share2 } from "lucide-react";
+import {
+  BookOpen,
+  Camera,
+  CheckCircle2,
+  CloudUpload,
+  FolderPlus,
+  Heart,
+  Loader2,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  Wallet,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { formatAdminDisplayName } from "@/components/common/PhotographySideDecor";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getStoredToken } from "@/lib/api-client";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { registerLocalAdminAccount } from "@/hooks/useAdmin";
+import { getStoredToken, setAuthSession } from "@/lib/api-client";
+import { CREDIT_PACKS } from "@/lib/credit-wallet";
+import { cn } from "@/lib/utils";
+
+const WORKFLOW_STEPS = [
+  {
+    step: 1,
+    title: "Studio Wallet",
+    desc: "Photo upload & client browsing is 100% free. 1 Credit = 1 Client-Selected photo — deducted only when Admin clicks Accept.",
+    icon: Wallet,
+    accent: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40",
+  },
+  {
+    step: 2,
+    title: "Create Album",
+    desc: "Click New Album to set couple title, selection limit, Wedding Date, Romantic Note & Studio WhatsApp/Instagram footer.",
+    icon: FolderPlus,
+    accent: "text-rose-600 bg-rose-50 dark:bg-rose-950/40",
+  },
+  {
+    step: 3,
+    title: "Upload & Folders",
+    desc: "Batch upload 100–1000+ photos at once and organize into Pre-Wedding, Haldi, Mehandi, Sangeet, Wedding, Reception (with left/right reorder).",
+    icon: CloudUpload,
+    accent: "text-amber-600 bg-amber-50 dark:bg-amber-950/40",
+  },
+  {
+    step: 4,
+    title: "Book View & Compare",
+    desc: "Preview real 2-page wedding album spreads in Book View, or check any 2 similar shots to Compare side-by-side.",
+    icon: BookOpen,
+    accent: "text-rose-600 bg-rose-50 dark:bg-rose-950/40",
+  },
+  {
+    step: 5,
+    title: "Share on WhatsApp",
+    desc: "Enable the guest link in Share settings, increase or decrease selection limit anytime, and send directly via Share on WhatsApp.",
+    icon: Share2,
+    accent: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40",
+  },
+  {
+    step: 6,
+    title: "Client Selection",
+    desc: "Clients view full-screen (1-by-1 finger swipe on mobile), tap ❤️ Select, add retouching notes, view Book View, and tap Final Submit.",
+    icon: Heart,
+    accent: "text-rose-600 bg-rose-50 dark:bg-rose-950/40",
+  },
+  {
+    step: 7,
+    title: "Admin Accept & PC Download",
+    desc: "Click Accept on the submitted album (turns green & marks Complete, deducts credits), then Download selected photos into matching non-empty folders on your PC.",
+    icon: CheckCircle2,
+    accent: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40",
+  },
+];
 
 export default function LandingPage() {
   const router = useRouter();
   const [checkedAuth, setCheckedAuth] = useState(false);
+  const [activeWorkflowStep, setActiveWorkflowStep] = useState(1);
+
+  const [authTab, setAuthTab] = useState<"signin" | "signup">("signin");
+  const [loginEmail, setLoginEmail] = useState("admin@studio.com");
+  const [loginPassword, setLoginPassword] = useState("Admin@123");
+  const [signupName, setSignupName] = useState("");
+  const [signupEmail, setSignupEmail] = useState("");
+  const [signupPassword, setSignupPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     const token = getStoredToken();
@@ -20,6 +108,40 @@ export default function LandingPage() {
     }
     setCheckedAuth(true);
   }, [router]);
+
+  const handleDemoLogin = (event: FormEvent) => {
+    event.preventDefault();
+    if (!loginEmail.trim()) {
+      toast.error("Please enter your email");
+      return;
+    }
+    setSubmitting(true);
+    const displayName = formatAdminDisplayName({ email: loginEmail.trim() });
+    setAuthSession("bypass-token", {
+      email: loginEmail.trim(),
+      name: displayName,
+      role: "USER",
+    });
+    toast.success(`Welcome to ${displayName}! 💕`);
+    router.replace("/albums");
+  };
+
+  const handleCreateAccount = (event: FormEvent) => {
+    event.preventDefault();
+    if (!signupName.trim() || !signupEmail.trim() || !signupPassword.trim()) {
+      toast.error("Please fill in your studio name, email, and password");
+      return;
+    }
+    setSubmitting(true);
+    registerLocalAdminAccount(signupName.trim(), signupEmail.trim());
+    setAuthSession("bypass-token", {
+      email: signupEmail.trim(),
+      name: signupName.trim(),
+      role: "USER",
+    });
+    toast.success(`Account created! Welcome, ${signupName.trim()} 💕`);
+    router.replace("/albums");
+  };
 
   if (!checkedAuth) {
     return (
@@ -31,90 +153,370 @@ export default function LandingPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="border-b border-border/70">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <Camera className="h-4 w-4" />
             </span>
-            <span className="font-serif text-lg font-semibold tracking-tight">
+            <span className="font-[family-name:var(--font-script)] text-2xl font-normal tracking-wide">
               Lumière
             </span>
           </Link>
 
           <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              asChild
+              className="hidden sm:inline-flex"
+            >
+              <a href="#how-it-works">How It Works</a>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              asChild
+              className="hidden sm:inline-flex"
+            >
+              <a href="#pricing">Pricing</a>
+            </Button>
+            <Button variant="outline" size="sm" asChild className="gap-1.5">
+              <Link href="/super-admin">
+                <ShieldCheck className="h-3.5 w-3.5 text-rose-500" />
+                <span className="hidden sm:inline">Super Admin</span>
+              </Link>
+            </Button>
             <ThemeToggle />
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/login">Sign in</Link>
-            </Button>
-            <Button size="sm" asChild>
-              <Link href="/register">Get started</Link>
-            </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 py-20 sm:px-6">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Wedding Gallery Studio
-          </p>
-          <h1 className="mt-4 font-serif text-4xl font-medium tracking-tight text-foreground sm:text-5xl">
-            Deliver timeless wedding albums at effortless scale.
-          </h1>
-          <p className="mt-5 text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Batch upload hundreds of wedding photographs with automatic browser
-            optimization, share private proofing links with couples, and track
-            selections in real time.
-          </p>
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-10 sm:px-6 lg:px-8">
+        {/* Split-Screen Hero: Full Breathing Room */}
+        <section className="grid min-h-[calc(100vh-8rem)] grid-cols-1 items-center gap-10 py-6 lg:grid-cols-12 lg:gap-12">
+          {/* Left Hero Copy */}
+          <div className="space-y-6 lg:col-span-7">
+            <div className="inline-flex items-center gap-2 rounded-full border border-rose-300/70 bg-rose-50/80 px-3.5 py-1 text-xs font-semibold text-rose-700 shadow-xs dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300">
+              <Sparkles className="h-3.5 w-3.5" />
+              Wedding Gallery &amp; Client Selection Studio
+            </div>
 
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-            <Button size="lg" asChild>
-              <Link href="/register">
-                Create studio account
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-            <Button size="lg" variant="outline" asChild>
-              <Link href="/login">Sign in to dashboard</Link>
-            </Button>
+            <h1 className="font-sans text-4xl font-bold leading-[1.15] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+              Deliver timeless{" "}
+              <span className="animate-float-gentle relative inline-block bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 bg-clip-text text-transparent">
+                wedding albums
+              </span>{" "}
+              at effortless scale.
+            </h1>
+
+            <p className="max-w-xl text-base leading-relaxed text-stone-600 sm:text-lg dark:text-stone-300">
+              Upload unlimited wedding photographs for free, share private
+              proofing galleries directly on WhatsApp, and pay only when your
+              couples finalize their favorite memories.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-medium text-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/80 px-3 py-1.5 shadow-2xs">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                Unlimited Free Uploads
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/80 px-3 py-1.5 shadow-2xs">
+                <BookOpen className="h-3.5 w-3.5 text-rose-500" />
+                2-Page 3D Book View
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/80 px-3 py-1.5 shadow-2xs">
+                <Share2 className="h-3.5 w-3.5 text-amber-500" />
+                1-Click WhatsApp Share
+              </span>
+            </div>
           </div>
-        </div>
 
-        <div className="mt-20 grid grid-cols-1 gap-5 sm:grid-cols-3">
-          <div className="rounded-2xl border border-border bg-card p-6">
-            <CloudUpload className="h-5 w-5 text-foreground" />
-            <h2 className="mt-4 text-sm font-semibold text-foreground">
-              High-Volume Batch Uploads
+          {/* Right Side: Interactive Login / Sign Up Card */}
+          <div className="lg:col-span-5">
+            <Card className="overflow-hidden border-rose-200/80 bg-card/95 shadow-xl backdrop-blur-xs dark:border-stone-800">
+              <CardHeader className="pb-4">
+                <div className="mb-3 grid grid-cols-2 rounded-xl bg-secondary p-1">
+                  <button
+                    type="button"
+                    onClick={() => setAuthTab("signin")}
+                    className={cn(
+                      "rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer",
+                      authTab === "signin"
+                        ? "bg-background text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    Studio Login
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAuthTab("signup")}
+                    className={cn(
+                      "rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer",
+                      authTab === "signup"
+                        ? "bg-background text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    Create Account
+                  </button>
+                </div>
+
+                <CardTitle className="font-sans text-xl font-bold">
+                  {authTab === "signin"
+                    ? "Sign in to Studio Admin"
+                    : "Create your Studio Account"}
+                </CardTitle>
+                <CardDescription>
+                  {authTab === "signin"
+                    ? "Demo credentials are pre-filled so you can explore immediately."
+                    : "Start with 300 free selected photo credits — no card needed."}
+                </CardDescription>
+              </CardHeader>
+
+              <CardContent className="space-y-4">
+                {authTab === "signin" ? (
+                  <form onSubmit={handleDemoLogin} className="space-y-3.5">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="home-login-email">Email</Label>
+                      <Input
+                        id="home-login-email"
+                        type="email"
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        disabled={submitting}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="home-login-password">Password</Label>
+                      <Input
+                        id="home-login-password"
+                        type="password"
+                        value={loginPassword}
+                        onChange={(e) => setLoginPassword(e.target.value)}
+                        disabled={submitting}
+                      />
+                    </div>
+                    <Button
+                      type="submit"
+                      className="w-full"
+                      disabled={submitting}
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Opening Studio...
+                        </>
+                      ) : (
+                        "Sign in to Dashboard"
+                      )}
+                    </Button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleCreateAccount} className="space-y-3.5">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="home-signup-name">Studio / Your Name</Label>
+                      <Input
+                        id="home-signup-name"
+                        placeholder="Ex: Royal Lens Studio"
+                        value={signupName}
+                        onChange={(e) => setSignupName(e.target.value)}
+                        disabled={submitting}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="home-signup-email">Email</Label>
+                      <Input
+                        id="home-signup-email"
+                        type="email"
+                        placeholder="studio@example.com"
+                        value={signupEmail}
+                        onChange={(e) => setSignupEmail(e.target.value)}
+                        disabled={submitting}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="home-signup-password">Password</Label>
+                      <Input
+                        id="home-signup-password"
+                        type="password"
+                        placeholder="Create a strong password"
+                        value={signupPassword}
+                        onChange={(e) => setSignupPassword(e.target.value)}
+                        disabled={submitting}
+                      />
+                    </div>
+                    <Button
+                      type="submit"
+                      className="w-full"
+                      disabled={submitting}
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Creating Account...
+                        </>
+                      ) : (
+                        "Create Studio Account"
+                      )}
+                    </Button>
+                  </form>
+                )}
+
+                <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-stone-600 dark:text-stone-300">
+                  <span>Platform Owner?</span>
+                  <Link
+                    href="/super-admin"
+                    className="inline-flex items-center gap-1 font-semibold text-rose-600 hover:underline dark:text-rose-400"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    Super Admin Control →
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+
+        {/* How It Works — Cleanly Separated 7-Step Studio Workflow */}
+        <section
+          id="how-it-works"
+          className="mt-24 border-t border-border/80 pt-20 space-y-10 scroll-mt-20 lg:mt-32 lg:pt-24"
+        >
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-rose-600 dark:text-rose-400">
+              <Sparkles className="h-3.5 w-3.5" />
+              How It Works
+            </p>
+            <h2 className="mt-2 font-sans text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              From Upload to Final Album in 7 Simple Steps
             </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-              Drop 100+ photos or entire folders. Client-side WebP thumbnails
-              stream concurrently directly to S3.
+            <p className="mt-2 text-sm text-stone-600 dark:text-stone-300">
+              Click any step below to follow the complete wedding photography
+              studio workflow.
             </p>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-6">
-            <Share2 className="h-5 w-5 text-foreground" />
-            <h2 className="mt-4 text-sm font-semibold text-foreground">
-              Instant Guest Galleries
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {WORKFLOW_STEPS.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeWorkflowStep === item.step;
+              return (
+                <button
+                  key={item.step}
+                  type="button"
+                  onClick={() => setActiveWorkflowStep(item.step)}
+                  className={cn(
+                    "group flex flex-col justify-between rounded-2xl border p-5 text-left transition-all duration-200 hover:-translate-y-1 hover:shadow-md cursor-pointer",
+                    isActive
+                      ? "border-rose-400 bg-rose-50/85 shadow-sm ring-2 ring-rose-300/60 dark:border-rose-500/70 dark:bg-rose-950/35"
+                      : "border-border bg-card hover:border-rose-300 dark:hover:border-rose-500/40",
+                    item.step === 7 && "sm:col-span-2 lg:col-span-2"
+                  )}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={cn(
+                          "flex h-9 w-9 items-center justify-center rounded-xl",
+                          item.accent
+                        )}
+                      >
+                        <Icon className="h-4.5 w-4.5" />
+                      </span>
+                      <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-stone-700 dark:text-stone-200">
+                        Step {item.step}
+                      </span>
+                    </div>
+                    <h3 className="mt-3.5 font-sans text-base font-bold text-foreground">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
+                      {item.desc}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Prepaid Credit Packs Pricing Showcase */}
+        <section
+          id="pricing"
+          className="mt-24 border-t border-border/80 pt-20 pb-12 space-y-10 scroll-mt-20 lg:mt-28 lg:pt-24"
+        >
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-rose-600 dark:text-rose-400">
+              <Sparkles className="h-3.5 w-3.5" />
+              Prepaid Studio Wallet
+            </p>
+            <h2 className="mt-2 font-sans text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Upload Unlimited Free. Pay Only Per Client-Selected Photo.
             </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-              Generate time-limited public links with granular download and
-              selection permissions — no guest login required.
+            <p className="mt-2 text-sm text-stone-600 dark:text-stone-300">
+              Normal uploading and browsing are completely free. Credits are
+              deducted only after Admin clicks Accept on the client&apos;s final
+              submission.
             </p>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-6">
-            <CheckCircle2 className="h-5 w-5 text-foreground" />
-            <h2 className="mt-4 text-sm font-semibold text-foreground">
-              Streamlined Proofing
-            </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-              Couples favorite images and attach retouching notes directly from
-              the full-screen lightbox.
-            </p>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+            {CREDIT_PACKS.map((pack) => {
+              const isPopular = Boolean(pack.badge);
+              return (
+                <div
+                  key={pack.id}
+                  className={cn(
+                    "flex flex-col justify-between rounded-2xl border p-6 transition-all",
+                    isPopular
+                      ? "border-rose-400 bg-rose-50/70 shadow-md ring-1 ring-rose-300/70 dark:border-rose-500/60 dark:bg-rose-950/25"
+                      : "border-border bg-card"
+                  )}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-sans text-base font-bold text-foreground">
+                        {pack.name}
+                      </h3>
+                      {pack.badge ? (
+                        <Badge variant="warning">{pack.badge}</Badge>
+                      ) : null}
+                    </div>
+                    <p className="mt-3 font-sans text-3xl font-bold tracking-tight text-foreground">
+                      ₹{pack.priceInr.toLocaleString("en-IN")}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-rose-600 dark:text-rose-300">
+                      {pack.credits.toLocaleString("en-IN")} Selected Photo
+                      Credits
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      ({pack.perPhotoRate})
+                    </p>
+                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                      {pack.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-6 space-y-3">
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      Credits never expire • Use anytime
+                    </p>
+                    <Button
+                      asChild
+                      variant={isPopular ? "default" : "outline"}
+                      className="w-full"
+                    >
+                      <Link href="/register">Get Started</Link>
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        </div>
+        </section>
       </main>
     </div>
   );

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-client";
+import { idbGetAlbumPhotos } from "@/lib/local-photo-db";
 import { albumService } from "@/services/album.service";
 import type {
   AlbumRequestDTO,
@@ -363,8 +364,33 @@ export function useSubmitPublicSelection(token: string) {
     mutationFn: async (): Promise<ShareResponseDTO | void> => {
       const match = readLocalAlbums().find((a) => a.shareToken === token);
       if (!match) return;
+
+      // Client Final Submit does NOT deduct credits yet — credits are deducted when Admin clicks Accept.
+      let selectedCount = match.selectedCount ?? 0;
+      const idbPhotos = await idbGetAlbumPhotos(match.id);
+      if (idbPhotos && idbPhotos.length > 0) {
+        selectedCount = idbPhotos.filter(
+          (p) => p.selectionState === "SELECT"
+        ).length;
+      } else if (typeof window !== "undefined") {
+        try {
+          const raw = window.localStorage.getItem(
+            `lumiere_local_photos_${match.id}`
+          );
+          if (raw) {
+            const parsed = JSON.parse(raw) as Array<{ selectionState?: string }>;
+            selectedCount = parsed.filter(
+              (p) => p.selectionState === "SELECT"
+            ).length;
+          }
+        } catch {
+          // Fallback to match.selectedCount
+        }
+      }
+
       const updated = updateLocalAlbumRecord(match.id, (album) => ({
         ...album,
+        selectedCount,
         selectionSubmitted: true,
       }));
       return updated ? toShareResponse(updated) : undefined;

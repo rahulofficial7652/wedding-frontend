@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { albumKeys } from "@/hooks/useAlbums";
-import { addLocalPhotos, photoKeys } from "@/hooks/usePhotos";
+import { addLocalPhotos, photoKeys, readLocalPhotosAsync } from "@/hooks/usePhotos";
 import { getErrorMessage } from "@/lib/api-client";
 import {
   generateWebPThumbnail,
@@ -167,6 +167,7 @@ export function useBatchUpload(albumId: string) {
             }
           }
           if (newLocalPhotos.length > 0) {
+            await readLocalPhotosAsync(albumId);
             addLocalPhotos(albumId, newLocalPhotos);
           }
 

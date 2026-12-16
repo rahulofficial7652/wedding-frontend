@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,6 +32,11 @@ import {
   ALBUM_COVER_UPDATED_EVENT,
   getAlbumCover,
 } from "@/lib/album-cover";
+import {
+  ALBUM_ACCEPTED_EVENT,
+  acceptAlbumSubmission,
+  isAlbumSubmissionAccepted,
+} from "@/lib/credit-wallet";
 import { formatDate } from "@/lib/utils";
 import type { AlbumResponseDTO } from "@/types/album.types";
 
@@ -53,6 +59,16 @@ export function AlbumCard({
   const { data: previewPage } = useAlbumPhotos(album.id, 0, 1);
   const coverPhoto = previewPage?.content[0];
   const [customCoverUrl, setCustomCoverUrl] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState(false);
+
+  useEffect(() => {
+    setAccepted(isAlbumSubmissionAccepted(album.id));
+    const handleAccepted = () =>
+      setAccepted(isAlbumSubmissionAccepted(album.id));
+    window.addEventListener(ALBUM_ACCEPTED_EVENT, handleAccepted);
+    return () =>
+      window.removeEventListener(ALBUM_ACCEPTED_EVENT, handleAccepted);
+  }, [album.id]);
 
   useEffect(() => {
     setCustomCoverUrl(getAlbumCover(album.id));
@@ -137,10 +153,33 @@ export function AlbumCard({
               </Badge>
             )}
             {album.selectionSubmitted ? (
-              <Badge variant="warning">
-                <CheckCircle2 className="h-3 w-3" />
-                Submitted
-              </Badge>
+              accepted ? (
+                <Badge className="bg-emerald-600 text-white hover:bg-emerald-600">
+                  <CheckCircle2 className="h-3 w-3" />
+                  Accepted
+                </Badge>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    const { deducted, remaining } = acceptAlbumSubmission(
+                      album.id,
+                      selectedCount
+                    );
+                    setAccepted(true);
+                    toast.success(
+                      deducted > 0
+                        ? `Selection accepted! ${deducted} credits used (Balance: ${remaining})`
+                        : "Selection accepted! Marked as Complete."
+                    );
+                  }}
+                  className="h-6 rounded-full bg-amber-500 px-2.5 text-[11px] font-semibold text-white hover:bg-emerald-600"
+                >
+                  <CheckCircle2 className="h-3 w-3" />
+                  Accept
+                </Button>
+              )
             ) : null}
 
             <DropdownMenu>

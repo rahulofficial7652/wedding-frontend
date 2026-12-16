@@ -79,13 +79,18 @@ import {
   useUpdatePhotoStatus,
 } from "@/hooks/usePhotos";
 import { getErrorMessage } from "@/lib/api-client";
+import {
+  ALBUM_ACCEPTED_EVENT,
+  acceptAlbumSubmission,
+  isAlbumSubmissionAccepted,
+} from "@/lib/credit-wallet";
 import { cn, formatDate } from "@/lib/utils";
 import type {
   ClientPhotoResponseDTO,
   SelectionState,
 } from "@/types/photo.types";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 100;
 
 const FILTER_TABS: Array<{ label: string; value: SelectionState | "ALL" }> = [
   { label: "All", value: "ALL" },
@@ -96,12 +101,12 @@ const FILTER_TABS: Array<{ label: string; value: SelectionState | "ALL" }> = [
 ];
 
 const SUGGESTED_FOLDERS = [
+  "Pre-Wedding",
   "Haldi",
-  "Mehndi",
+  "Mehandi",
   "Sangeet",
   "Wedding",
   "Reception",
-  "Pre-Wedding",
 ];
 
 type PendingPhotoDelete =
@@ -123,6 +128,14 @@ export default function AlbumDetailPage() {
   const [showFolderPopup, setShowFolderPopup] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [bookViewOpen, setBookViewOpen] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+
+  useEffect(() => {
+    setAccepted(isAlbumSubmissionAccepted(albumId));
+    const syncAccepted = () => setAccepted(isAlbumSubmissionAccepted(albumId));
+    window.addEventListener(ALBUM_ACCEPTED_EVENT, syncAccepted);
+    return () => window.removeEventListener(ALBUM_ACCEPTED_EVENT, syncAccepted);
+  }, [albumId]);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   const [newFolderError, setNewFolderError] = useState<string | null>(null);
@@ -132,6 +145,7 @@ export default function AlbumDetailPage() {
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteAlbumOpen, setDeleteAlbumOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<PendingPhotoDelete>(null);
+  const [draggedFolder, setDraggedFolder] = useState<string | null>(null);
   const addMoreInputRef = useRef<HTMLInputElement>(null);
 
   const activeFilter = statusFilter === "ALL" ? undefined : statusFilter;
@@ -193,6 +207,8 @@ export default function AlbumDetailPage() {
     createFolder,
     deleteFolder,
     assignPhotosToFolder,
+    moveFolder,
+    reorderFolders,
   } = useAlbumFolders(albumId, photos);
 
   const folderCounts = useMemo(() => {
@@ -434,19 +450,46 @@ export default function AlbumDetailPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             {album.selectionSubmitted ? (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={reopenSelectionMutation.isPending}
-                onClick={() => void reopenSelectionMutation.mutateAsync()}
-              >
-                {reopenSelectionMutation.isPending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <RotateCcw className="h-3.5 w-3.5" />
-                )}
-                Reopen Selection
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={accepted}
+                  onClick={() => {
+                    const { deducted, remaining } = acceptAlbumSubmission(
+                      album.id,
+                      selectedCount
+                    );
+                    setAccepted(true);
+                    toast.success(
+                      deducted > 0
+                        ? `Selection accepted! ${deducted} credits used (Balance: ${remaining})`
+                        : "Selection accepted! Marked as Complete."
+                    );
+                  }}
+                  className={cn(
+                    accepted
+                      ? "bg-emerald-600 text-white opacity-100 hover:bg-emerald-600"
+                      : "bg-amber-500 text-white hover:bg-emerald-600"
+                  )}
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {accepted ? "Accepted" : "Accept Selection"}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={reopenSelectionMutation.isPending}
+                  onClick={() => void reopenSelectionMutation.mutateAsync()}
+                >
+                  {reopenSelectionMutation.isPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  )}
+                  Reopen Selection
+                </Button>
+              </>
             ) : null}
             <Button variant="outline" size="sm" onClick={() => setRenameOpen(true)}>
               <Pencil className="h-3.5 w-3.5" />
@@ -456,6 +499,7 @@ export default function AlbumDetailPage() {
               <Button
                 variant="outline"
                 size="sm"
+                data-tour="album-book-view"
                 onClick={() => setBookViewOpen(true)}
               >
                 <BookOpen className="h-3.5 w-3.5" />
@@ -541,7 +585,7 @@ export default function AlbumDetailPage() {
       <Separator />
 
       {/* Category Folders Bar */}
-      <div className="space-y-2.5">
+      <div className="space-y-2.5" data-tour="album-folders">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-3 text-xs font-semibold tracking-tight text-stone-700 dark:text-stone-300">
             <span className="inline-flex items-center gap-2">
@@ -591,31 +635,79 @@ export default function AlbumDetailPage() {
               <span className="opacity-75 tabular-nums">({photos.length})</span>
             </button>
 
-            {folders.map((folder) => {
+            {folders.map((folder, index) => {
               const active = activeFolder === folder;
               const count = folderCounts.counts[folder] ?? 0;
               return (
                 <div
                   key={folder}
+                  draggable
+                  onDragStart={() => setDraggedFolder(folder)}
+                  onDragOver={(event) => {
+                    if (draggedFolder && draggedFolder !== folder) {
+                      event.preventDefault();
+                    }
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    if (draggedFolder && draggedFolder !== folder) {
+                      reorderFolders(draggedFolder, folder);
+                    }
+                    setDraggedFolder(null);
+                  }}
+                  onDragEnd={() => setDraggedFolder(null)}
                   className={cn(
-                    "inline-flex items-center rounded-full border text-xs font-medium transition-all",
+                    "group inline-flex items-center rounded-full border text-xs font-medium transition-all",
                     active
                       ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
-                      : "border-stone-200/80 bg-white text-stone-700 hover:border-stone-300 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-300"
+                      : "border-stone-200/80 bg-white text-stone-700 hover:border-stone-300 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-300",
+                    draggedFolder === folder && "opacity-50"
                   )}
                 >
+                  {folders.length > 1 && index > 0 ? (
+                    <button
+                      type="button"
+                      title={`Move "${folder}" left`}
+                      aria-label={`Move ${folder} left`}
+                      onClick={() => moveFolder(folder, "left")}
+                      className={cn(
+                        "ml-1 rounded-full p-0.5 opacity-60 transition-opacity hover:opacity-100 cursor-pointer",
+                        active
+                          ? "hover:bg-white/20"
+                          : "hover:bg-stone-100 dark:hover:bg-stone-800"
+                      )}
+                    >
+                      <ChevronLeft className="h-3 w-3" />
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => {
                       setActiveFolder(folder);
                       setSelectedIds(new Set());
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 cursor-pointer"
                   >
                     <Folder className="h-3 w-3" />
                     <span>{folder}</span>
                     <span className="opacity-75 tabular-nums">({count})</span>
                   </button>
+                  {folders.length > 1 && index < folders.length - 1 ? (
+                    <button
+                      type="button"
+                      title={`Move "${folder}" right`}
+                      aria-label={`Move ${folder} right`}
+                      onClick={() => moveFolder(folder, "right")}
+                      className={cn(
+                        "rounded-full p-0.5 opacity-60 transition-opacity hover:opacity-100 cursor-pointer",
+                        active
+                          ? "hover:bg-white/20"
+                          : "hover:bg-stone-100 dark:hover:bg-stone-800"
+                      )}
+                    >
+                      <ChevronRight className="h-3 w-3" />
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     title={`Remove folder "${folder}"`}
@@ -686,7 +778,7 @@ export default function AlbumDetailPage() {
                 >
                   <FolderPlus className="h-4 w-4" />
                 </Button>
-                <Button size="sm" onClick={() => setShareOpen(true)}>
+                <Button size="sm" data-tour="album-share" onClick={() => setShareOpen(true)}>
                   <Share2 className="h-3.5 w-3.5" />
                   Share
                 </Button>
@@ -1111,6 +1203,13 @@ export default function AlbumDetailPage() {
         photos={photos}
         open={bookViewOpen}
         onOpenChange={setBookViewOpen}
+        onToggleSelectPhoto={(photo, next) =>
+          void updateStatusMutation.mutateAsync({
+            photoId: photo.id,
+            status: next,
+            comment: photo.clientComment ?? null,
+          })
+        }
       />
 
       <ComparePhotosDialog

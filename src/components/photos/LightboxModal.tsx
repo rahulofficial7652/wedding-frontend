@@ -19,7 +19,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -79,12 +79,23 @@ export function LightboxModal({
     activeIndex !== null ? photos[activeIndex] ?? null : null;
 
   const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
   const [showInfoPanel, setShowInfoPanel] = useState(false);
   const [draftComment, setDraftComment] = useState("");
   const [draftStatus, setDraftStatus] = useState<SelectionState>("PENDING");
   const [downloadingAll, setDownloadingAll] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
+  const touchStartXRef = useRef<number | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const dragOriginRef = useRef<{
+    mouseX: number;
+    mouseY: number;
+    panX: number;
+    panY: number;
+    moved: boolean;
+  } | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -110,10 +121,35 @@ export function LightboxModal({
   useEffect(() => {
     if (currentPhoto) {
       setZoom(1);
+      setPan({ x: 0, y: 0 });
+      setIsDragging(false);
       setDraftComment(currentPhoto.clientComment ?? "");
       setDraftStatus(currentPhoto.selectionState);
     }
   }, [currentPhoto]);
+
+  useEffect(() => {
+    if (zoom <= 1) {
+      setPan({ x: 0, y: 0 });
+    }
+  }, [zoom]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!isOpen || !stage) return;
+
+    const handleWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const delta = event.deltaY < 0 ? 0.25 : -0.25;
+      setZoom((prev) => {
+        const next = Math.min(4, Math.max(1, Number((prev + delta).toFixed(2))));
+        return next;
+      });
+    };
+
+    stage.addEventListener("wheel", handleWheel, { passive: false });
+    return () => stage.removeEventListener("wheel", handleWheel);
+  }, [isOpen]);
 
   const handlePrev = useCallback(() => {
     if (activeIndex === null || photos.length === 0) return;
@@ -480,10 +516,47 @@ export function LightboxModal({
                 </>
               ) : null}
 
-              {/* 3D Orbital Carousel: 2 previous + center + 2 upcoming */}
+              {/* 3D Orbital Carousel: 2 previous + center + 2 upcoming (supports finger swipe & wheel zoom) */}
               <div
-                className="relative flex h-full w-full items-center justify-center overflow-hidden"
+                ref={stageRef}
+                className="relative flex h-full w-full items-center justify-center overflow-hidden touch-pan-y"
                 style={{ perspective: "1400px" }}
+                onMouseMove={(event) => {
+                  const origin = dragOriginRef.current;
+                  if (!origin || zoom <= 1) return;
+                  const dx = event.clientX - origin.mouseX;
+                  const dy = event.clientY - origin.mouseY;
+                  if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+                    origin.moved = true;
+                  }
+                  setPan({ x: origin.panX + dx, y: origin.panY + dy });
+                }}
+                onMouseUp={() => {
+                  dragOriginRef.current = null;
+                  setIsDragging(false);
+                }}
+                onMouseLeave={() => {
+                  dragOriginRef.current = null;
+                  setIsDragging(false);
+                }}
+                onTouchStart={(event) => {
+                  touchStartXRef.current = event.touches[0]?.clientX ?? null;
+                }}
+                onTouchEnd={(event) => {
+                  if (zoom > 1 || photos.length <= 1) return;
+                  const startX = touchStartXRef.current;
+                  const endX = event.changedTouches[0]?.clientX ?? null;
+                  touchStartXRef.current = null;
+                  if (startX === null || endX === null) return;
+                  const delta = endX - startX;
+                  if (delta < -45) {
+                    setIsPlaying(false);
+                    handleNext();
+                  } else if (delta > 45) {
+                    setIsPlaying(false);
+                    handlePrev();
+                  }
+                }}
               >
                 {([-2, -1, 0, 1, 2] as const).map((offset) => {
                   if (photos.length === 0) return null;
@@ -579,14 +652,31 @@ export function LightboxModal({
                           onIndexChange(targetIndex);
                         }
                       }}
+                      onMouseDown={(event) => {
+                        if (!isCenter || zoom <= 1) return;
+                        event.preventDefault();
+                        setIsDragging(true);
+                        dragOriginRef.current = {
+                          mouseX: event.clientX,
+                          mouseY: event.clientY,
+                          panX: pan.x,
+                          panY: pan.y,
+                          moved: false,
+                        };
+                      }}
                       onDoubleClick={() => {
                         if (isCenter) {
-                          setZoom((z) => (z === 1 ? 2 : 1));
+                          setZoom((z) => {
+                            const next = z === 1 ? 2 : 1;
+                            if (next === 1) setPan({ x: 0, y: 0 });
+                            return next;
+                          });
                         }
                       }}
                       className={cn(
                         "absolute flex items-center justify-center",
                         !isCenter && "cursor-pointer",
+                        isCenter && zoom > 1 && (isDragging ? "cursor-grabbing" : "cursor-grab"),
                         Math.abs(offset) === 2 && "hidden md:flex"
                       )}
                     >
@@ -595,11 +685,17 @@ export function LightboxModal({
                         <img
                           src={photo.thumbnailUrl}
                           alt={photo.originalFileName}
+                          draggable={false}
                           style={
-                            isCenter ? { transform: `scale(${zoom})` } : undefined
+                            isCenter
+                              ? {
+                                  transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                                }
+                              : undefined
                           }
                           className={cn(
-                            "rounded-xl object-contain shadow-2xl transition-transform duration-200 ease-out select-none",
+                            "rounded-xl object-contain shadow-2xl select-none",
+                            !isDragging && "transition-transform duration-200 ease-out",
                             isCenter
                               ? "max-h-[68vh] max-w-[48vw] ring-1 ring-white/25"
                               : Math.abs(offset) === 1

@@ -169,11 +169,61 @@ export function useAlbumFolders(
     [persist]
   );
 
+  const moveFolder = useCallback(
+    (folderName: string, direction: "left" | "right") => {
+      persist((prev) => {
+        const list = [...derivedFolders];
+        const idx = list.findIndex(
+          (f) => f.toLowerCase() === folderName.toLowerCase()
+        );
+        if (idx === -1) return prev;
+        const targetIdx = direction === "left" ? idx - 1 : idx + 1;
+        if (targetIdx < 0 || targetIdx >= list.length) return prev;
+        const currentItem = list[idx];
+        const swapItem = list[targetIdx];
+        if (!currentItem || !swapItem) return prev;
+        list[idx] = swapItem;
+        list[targetIdx] = currentItem;
+        return {
+          ...prev,
+          folders: list,
+        };
+      });
+    },
+    [derivedFolders, persist]
+  );
+
+  const reorderFolders = useCallback(
+    (fromFolder: string, toFolder: string) => {
+      if (fromFolder.toLowerCase() === toFolder.toLowerCase()) return;
+      persist((prev) => {
+        const list = [...derivedFolders];
+        const fromIdx = list.findIndex(
+          (f) => f.toLowerCase() === fromFolder.toLowerCase()
+        );
+        const toIdx = list.findIndex(
+          (f) => f.toLowerCase() === toFolder.toLowerCase()
+        );
+        if (fromIdx === -1 || toIdx === -1) return prev;
+        const [moved] = list.splice(fromIdx, 1);
+        if (!moved) return prev;
+        list.splice(toIdx, 0, moved);
+        return {
+          ...prev,
+          folders: list,
+        };
+      });
+    },
+    [derivedFolders, persist]
+  );
+
   return {
     folders: derivedFolders,
     getPhotoFolder,
     createFolder,
     deleteFolder,
     assignPhotosToFolder,
+    moveFolder,
+    reorderFolders,
   };
 }

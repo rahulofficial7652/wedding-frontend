@@ -10,12 +10,15 @@ import {
   ShieldCheck,
   UserCheck,
   Users,
+  Wallet,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { AddPhotographerDialog } from "@/components/admin/AddPhotographerDialog";
 import { EditUserPlanDialog } from "@/components/admin/EditUserPlanDialog";
 import { EmptyState } from "@/components/common/EmptyState";
+import { PhotographySideDecor } from "@/components/common/PhotographySideDecor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,6 +34,12 @@ import {
   getStoredToken,
   getStoredUser,
 } from "@/lib/api-client";
+import {
+  CREDIT_PACKS,
+  WALLET_UPDATED_EVENT,
+  addWalletCredits,
+  getWalletCredits,
+} from "@/lib/credit-wallet";
 import { formatDate } from "@/lib/utils";
 import type { AdminUserDTO } from "@/types/admin.types";
 
@@ -58,6 +67,14 @@ export default function AdminDashboardPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<AdminUserDTO | null>(null);
   const [togglingUserId, setTogglingUserId] = useState<string | null>(null);
+  const [walletBalance, setWalletBalance] = useState<number>(300);
+
+  useEffect(() => {
+    setWalletBalance(getWalletCredits());
+    const sync = () => setWalletBalance(getWalletCredits());
+    window.addEventListener(WALLET_UPDATED_EVENT, sync);
+    return () => window.removeEventListener(WALLET_UPDATED_EVENT, sync);
+  }, []);
 
   useEffect(() => {
     const token = getStoredToken();
@@ -146,6 +163,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-8">
+      <PhotographySideDecor />
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
@@ -195,6 +213,45 @@ export default function AdminDashboardPage() {
           );
         })}
       </div>
+
+      {/* Studio Credit Packs Manual Top-Up (Admin Only) */}
+      <Card>
+        <CardContent className="flex flex-col justify-between gap-4 p-5 lg:flex-row lg:items-center">
+          <div className="space-y-1">
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <Wallet className="h-3.5 w-3.5" />
+              Studio Wallet Credits (Pay Per Client-Selected Photo)
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Available Balance:{" "}
+              <strong className="text-emerald-700 tabular-nums dark:text-emerald-300">
+                {walletBalance.toLocaleString("en-IN")} Credits
+              </strong>{" "}
+              — Credits deduct only on Client Final Submit.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {CREDIT_PACKS.map((pack) => (
+              <Button
+                key={pack.id}
+                type="button"
+                size="sm"
+                variant={pack.badge ? "default" : "outline"}
+                onClick={() => {
+                  const next = addWalletCredits(pack.credits);
+                  setWalletBalance(next);
+                  toast.success(
+                    `Added +${pack.credits.toLocaleString("en-IN")} credits (${pack.name}). Balance: ${next.toLocaleString("en-IN")}`
+                  );
+                }}
+              >
+                +{pack.credits.toLocaleString("en-IN")} ({pack.name} • ₹
+                {pack.priceInr.toLocaleString("en-IN")})
+              </Button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Search Bar */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">

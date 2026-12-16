@@ -55,12 +55,13 @@ import { cn, formatDate, triggerFileDownload } from "@/lib/utils";
 import { ApiError } from "@/types/api.types";
 import type { ClientPhotoResponseDTO, SelectionState } from "@/types/photo.types";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 100;
 
 const GUEST_FILTERS: Array<{ label: string; value: SelectionState | "ALL" }> = [
   { label: "All Photos", value: "ALL" },
   { label: "Selected", value: "SELECT" },
-  { label: "Approved", value: "APPROVED" },
+  // { label: "Approved", value: "APPROVED" },
+  { label: "Unselected", value: "PENDING" },
 ];
 
 export default function PublicShareGalleryPage() {
@@ -270,7 +271,7 @@ export default function PublicShareGalleryPage() {
     <div className="flex min-h-screen flex-col bg-background">
       <CelebrationBoom boomKey={submitBoomKey} />
       <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <Camera className="h-4 w-4" />
@@ -327,7 +328,7 @@ export default function PublicShareGalleryPage() {
 
         {/* Sticky Live Selection Status Bar */}
         <div className="border-t border-border/60 bg-secondary/45">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+          <div className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
               <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                 <Heart className="h-4 w-4 fill-rose-500 text-rose-500" />
@@ -399,7 +400,7 @@ export default function PublicShareGalleryPage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-4 py-10 sm:px-6 lg:px-8">
+      <main className="w-full flex-1 space-y-8 px-4 py-10 sm:px-6 lg:px-8">
         {showThankYouCard ? (
           <div className="flex items-center justify-between gap-4 rounded-2xl border border-emerald-400/60 bg-gradient-to-r from-rose-50 via-emerald-50 to-amber-50 p-5 shadow-sm dark:border-emerald-500/40 dark:from-rose-950/30 dark:via-emerald-950/30 dark:to-amber-950/20">
             <div className="flex items-start gap-3">
@@ -710,6 +711,9 @@ export default function PublicShareGalleryPage() {
         photos={photos}
         open={bookViewOpen}
         onOpenChange={setBookViewOpen}
+        allowSelection={allowSelection}
+        selectionLocked={isSelectionLocked}
+        onToggleSelectPhoto={handleQuickToggle}
       />
 
       <LightboxModal

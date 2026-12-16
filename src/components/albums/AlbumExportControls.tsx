@@ -393,6 +393,7 @@ export function AlbumExportControls({
           type="button"
           variant="outline"
           size="sm"
+          data-tour="album-download"
           className="relative overflow-hidden"
           disabled={loadingAction !== null}
           onClick={() => void handleOpenAutoCopy()}

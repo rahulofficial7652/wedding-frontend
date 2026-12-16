@@ -3,12 +3,15 @@
 import { motion } from "framer-motion";
 import {
   Check,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Heart,
   MessageSquare,
   Trash2,
   X,
 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -55,8 +58,187 @@ export function PhotoMasonryGrid({
   allowDownload = true,
   getPhotoFolder,
 }: PhotoMasonryGridProps) {
+  const [mobileIndex, setMobileIndex] = useState(0);
+  const touchStartXRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setMobileIndex((prev) =>
+      photos.length === 0 ? 0 : Math.min(prev, photos.length - 1)
+    );
+  }, [photos.length]);
+
+  const activeMobilePhoto =
+    mode === "guest" && photos.length > 0
+      ? photos[mobileIndex] ?? photos[0]
+      : null;
+  const isMobileChecked = activeMobilePhoto
+    ? (selectedIds?.has(activeMobilePhoto.id) ?? false)
+    : false;
+  const isMobileFavorited = activeMobilePhoto
+    ? activeMobilePhoto.selectionState === "SELECT" ||
+      activeMobilePhoto.selectionState === "APPROVED"
+    : false;
+
   return (
-    <div className="columns-1 gap-4 sm:columns-2 md:columns-3 lg:columns-4">
+    <>
+      {/* Mobile 1-by-1 Finger Swipeable Card View (Guest Mode) */}
+      {mode === "guest" && activeMobilePhoto ? (
+        <div className="space-y-3 sm:hidden">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span className="font-medium text-foreground tabular-nums">
+              {mobileIndex + 1} / {photos.length}
+            </span>
+            <span>Swipe left or right ← →</span>
+          </div>
+
+          <div
+            onTouchStart={(event) => {
+              touchStartXRef.current = event.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(event) => {
+              const startX = touchStartXRef.current;
+              const endX = event.changedTouches[0]?.clientX ?? null;
+              touchStartXRef.current = null;
+              if (startX === null || endX === null || photos.length <= 1) return;
+              const delta = endX - startX;
+              if (delta < -45) {
+                setMobileIndex((prev) => (prev + 1) % photos.length);
+              } else if (delta > 45) {
+                setMobileIndex(
+                  (prev) => (prev - 1 + photos.length) % photos.length
+                );
+              }
+            }}
+            className="relative overflow-hidden rounded-2xl border border-border bg-zinc-950 shadow-md touch-pan-y"
+          >
+            <button
+              type="button"
+              onClick={() => onOpenLightbox(mobileIndex)}
+              className="flex h-[62vh] w-full items-center justify-center focus-visible:outline-none"
+            >
+              {activeMobilePhoto.thumbnailUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={activeMobilePhoto.thumbnailUrl}
+                  alt={activeMobilePhoto.originalFileName}
+                  className="h-full w-full object-contain select-none"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-xs text-white/60">
+                  Preview unavailable
+                </div>
+              )}
+            </button>
+
+            {onToggleSelect ? (
+              <div className="absolute left-3 top-3 z-10">
+                <Checkbox
+                  checked={isMobileChecked}
+                  onCheckedChange={() => onToggleSelect(activeMobilePhoto.id)}
+                  aria-label={`Select ${activeMobilePhoto.originalFileName}`}
+                  className="h-5 w-5 border-white/80 bg-black/45 data-[state=checked]:border-white data-[state=checked]:bg-white data-[state=checked]:text-black"
+                />
+              </div>
+            ) : null}
+
+            {allowDownload && activeMobilePhoto.thumbnailUrl ? (
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                title="Download photo"
+                onClick={() => {
+                  if (activeMobilePhoto.thumbnailUrl) {
+                    void triggerFileDownload(
+                      activeMobilePhoto.thumbnailUrl,
+                      activeMobilePhoto.originalFileName
+                    );
+                  }
+                }}
+                className="absolute bottom-3 left-3 z-10 h-9 w-9 rounded-full bg-black/60 text-white hover:bg-black/80"
+              >
+                <Download className="h-4 w-4" />
+              </Button>
+            ) : null}
+
+            {allowSelection && onQuickStatusChange ? (
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                disabled={selectionDisabled}
+                title={
+                  selectionDisabled
+                    ? "Selection is locked"
+                    : isMobileFavorited
+                      ? "Remove selection"
+                      : "Select photo"
+                }
+                onClick={() => {
+                  if (selectionDisabled) return;
+                  onQuickStatusChange(
+                    activeMobilePhoto,
+                    isMobileFavorited ? "PENDING" : "SELECT"
+                  );
+                }}
+                className={cn(
+                  "absolute bottom-3 right-3 z-10 h-11 w-11 rounded-full shadow-lg",
+                  isMobileFavorited
+                    ? "bg-rose-500 text-white hover:bg-rose-600"
+                    : "bg-black/65 text-white hover:bg-black/85"
+                )}
+              >
+                <Heart
+                  className={cn(
+                    "h-5 w-5",
+                    isMobileFavorited && "fill-current"
+                  )}
+                />
+              </Button>
+            ) : null}
+          </div>
+
+          {photos.length > 1 ? (
+            <div className="flex items-center justify-between gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setMobileIndex(
+                    (prev) => (prev - 1 + photos.length) % photos.length
+                  )
+                }
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Back
+              </Button>
+              <span className="truncate text-xs text-muted-foreground">
+                {activeMobilePhoto.originalFileName}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setMobileIndex((prev) => (prev + 1) % photos.length)
+                }
+              >
+                Next
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Full Grid (Always on desktop/tablet, and photographer mode on mobile) */}
+      <div
+        className={cn(
+          "columns-1 gap-4 sm:columns-2 md:columns-3 lg:columns-4 xl:columns-5",
+          mode === "guest" && "hidden sm:block"
+        )}
+      >
       {photos.map((photo, index) => {
         const isChecked = selectedIds?.has(photo.id) ?? false;
         const isFavorited =
@@ -253,6 +435,7 @@ export function PhotoMasonryGrid({
           </motion.figure>
         );
       })}
-    </div>
+      </div>
+    </>
   );
 }

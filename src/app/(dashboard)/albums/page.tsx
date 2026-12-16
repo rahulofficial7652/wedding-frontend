@@ -18,6 +18,7 @@ import { ShareLinkDialog } from "@/components/albums/ShareLinkDialog";
 import { CelebrationBoom } from "@/components/common/CelebrationBoom";
 import { EmptyState } from "@/components/common/EmptyState";
 import { AlbumsGridSkeleton } from "@/components/common/PageSkeleton";
+import { PhotographySideDecor } from "@/components/common/PhotographySideDecor";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,6 +33,10 @@ import { useAlbums, useDeleteAlbum } from "@/hooks/useAlbums";
 import { useAlbumPhotos } from "@/hooks/usePhotos";
 import { getAlbumCover, setAlbumCover } from "@/lib/album-cover";
 import { getErrorMessage } from "@/lib/api-client";
+import {
+  ALBUM_ACCEPTED_EVENT,
+  isAlbumSubmissionAccepted,
+} from "@/lib/credit-wallet";
 import { generateWebPThumbnail } from "@/lib/image-processor";
 import type { AlbumResponseDTO } from "@/types/album.types";
 
@@ -54,7 +59,14 @@ export default function AlbumsPage() {
   const [coverAlbum, setCoverAlbum] = useState<AlbumResponseDTO | null>(null);
   const coverFileInputRef = useRef<HTMLInputElement>(null);
   const [boomKey, setBoomKey] = useState(0);
+  const [acceptedTick, setAcceptedTick] = useState(0);
   const boomTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const onAccepted = () => setAcceptedTick((t) => t + 1);
+    window.addEventListener(ALBUM_ACCEPTED_EVENT, onAccepted);
+    return () => window.removeEventListener(ALBUM_ACCEPTED_EVENT, onAccepted);
+  }, []);
 
   const { data: coverPhotosPage, isLoading: coverPhotosLoading } = useAlbumPhotos(
     coverAlbum?.id ?? "",
@@ -101,23 +113,28 @@ export default function AlbumsPage() {
   };
 
   const albumStats = useMemo(() => {
+    void acceptedTick;
     const list = albums ?? [];
     const total = list.length;
-    const complete = list.filter((album) => album.selectionSubmitted).length;
+    const complete = list.filter((album) =>
+      isAlbumSubmissionAccepted(album.id)
+    ).length;
     const pending = total - complete;
     return { total, pending, complete };
-  }, [albums]);
+  }, [acceptedTick, albums]);
 
   const filteredAlbums = useMemo(() => {
+    void acceptedTick;
     const list = albums ?? [];
     const term = searchQuery.trim().toLowerCase();
     return list.filter((album) => {
-      if (statusFilter === "PENDING" && album.selectionSubmitted) return false;
-      if (statusFilter === "COMPLETE" && !album.selectionSubmitted) return false;
+      const isComplete = isAlbumSubmissionAccepted(album.id);
+      if (statusFilter === "PENDING" && isComplete) return false;
+      if (statusFilter === "COMPLETE" && !isComplete) return false;
       if (!term) return true;
       return album.title.toLowerCase().includes(term);
     });
-  }, [albums, searchQuery, statusFilter]);
+  }, [acceptedTick, albums, searchQuery, statusFilter]);
 
   const handleConfirmDelete = async () => {
     if (!deletingAlbum) return;
@@ -127,6 +144,7 @@ export default function AlbumsPage() {
 
   return (
     <div className="space-y-8">
+      <PhotographySideDecor />
       <CelebrationBoom boomKey={boomKey} />
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
@@ -143,6 +161,7 @@ export default function AlbumsPage() {
         </div>
 
         <Button
+          data-tour="new-album"
           onClick={() => {
             setEditingAlbum(null);
             setCreateOpen(true);
@@ -154,7 +173,10 @@ export default function AlbumsPage() {
       </div>
 
       {/* 3-part Album Summary & Filter Bar */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div
+        data-tour="album-stats"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+      >
         <button
           type="button"
           onClick={() => setStatusFilter("ALL")}

@@ -4,16 +4,26 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Camera,
   FolderHeart,
+  Heart,
   LogOut,
   Menu,
   ShieldCheck,
+  Sparkles,
   User as UserIcon,
+  Wallet,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import {
+  AdminGuideTour,
+  GuideButton,
+  shouldAutoOpenAdminTour,
+} from "@/components/common/AdminGuideTour";
+import { CreditPacksDialog } from "@/components/common/CreditPacksDialog";
+import { formatAdminDisplayName } from "@/components/common/PhotographySideDecor";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +35,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import {
+  WALLET_UPDATED_EVENT,
+  getWalletCredits,
+} from "@/lib/credit-wallet";
 import { authService } from "@/services/auth.service";
 import type { AuthUser } from "@/types/auth.types";
 
@@ -38,6 +52,23 @@ export function Navbar({ user }: NavbarProps) {
   const queryClient = useQueryClient();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [walletCredits, setWalletCredits] = useState<number>(300);
+  const [packsOpen, setPacksOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+
+  useEffect(() => {
+    setWalletCredits(getWalletCredits());
+    const syncWallet = () => setWalletCredits(getWalletCredits());
+    window.addEventListener(WALLET_UPDATED_EVENT, syncWallet);
+    window.addEventListener("storage", syncWallet);
+    if (shouldAutoOpenAdminTour()) {
+      setTourOpen(true);
+    }
+    return () => {
+      window.removeEventListener(WALLET_UPDATED_EVENT, syncWallet);
+      window.removeEventListener("storage", syncWallet);
+    };
+  }, []);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -74,7 +105,7 @@ export function Navbar({ user }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
-      <div className="flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="relative flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-8">
           <Link
             href="/albums"
@@ -111,7 +142,48 @@ export function Navbar({ user }: NavbarProps) {
           </nav>
         </div>
 
+        {/* Center Welcome Greeting + Mini Polaroid Frames on the same line as Day/Night toggle */}
+        <div className="pointer-events-none absolute left-1/2 hidden -translate-x-1/2 items-center gap-3 text-xs text-muted-foreground sm:flex md:text-sm">
+          <div className="flex items-center gap-1.5">
+            <Sparkles className="h-3.5 w-3.5 text-rose-500/80" />
+            <span>
+              Welcome to{" "}
+              <span className="font-medium text-foreground">
+                {formatAdminDisplayName(user)}
+              </span>
+            </span>
+          </div>
+
+          <div className="pointer-events-auto hidden items-center gap-1.5 lg:flex">
+            <div className="-rotate-6 rounded-md border border-border/80 bg-white/90 p-0.5 shadow-xs transition-transform duration-300 hover:-translate-y-0.5 hover:rotate-0 dark:border-stone-800 dark:bg-zinc-900">
+              <div className="flex h-5 w-6 items-center justify-center rounded-xs bg-rose-50 dark:bg-rose-950/60">
+                <Camera className="h-3 w-3 text-rose-500/85" />
+              </div>
+            </div>
+            <div className="rotate-6 rounded-md border border-border/80 bg-white/90 p-0.5 shadow-xs transition-transform duration-300 hover:-translate-y-0.5 hover:rotate-0 dark:border-stone-800 dark:bg-zinc-900">
+              <div className="flex h-5 w-6 items-center justify-center rounded-xs bg-amber-50 dark:bg-amber-950/50">
+                <Heart className="h-3 w-3 fill-rose-500/85 text-rose-500/85" />
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div className="flex items-center gap-2">
+          <GuideButton onClick={() => setTourOpen(true)} />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-tour="wallet-credits"
+            onClick={() => setPacksOpen(true)}
+            title="View Credit Packs & Wallet Balance"
+            className="hidden h-8 gap-1.5 rounded-full border-emerald-300/80 bg-emerald-50/75 px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-100/80 sm:inline-flex dark:border-emerald-800/60 dark:bg-emerald-950/35 dark:text-emerald-300"
+          >
+            <Wallet className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span className="tabular-nums">
+              {walletCredits.toLocaleString("en-IN")} Credits
+            </span>
+          </Button>
           <ThemeToggle />
 
           <div className="hidden md:block">
@@ -221,6 +293,14 @@ export function Navbar({ user }: NavbarProps) {
           </div>
         </div>
       ) : null}
+
+      <CreditPacksDialog
+        open={packsOpen}
+        onOpenChange={setPacksOpen}
+        balance={walletCredits}
+      />
+
+      <AdminGuideTour open={tourOpen} onOpenChange={setTourOpen} />
     </header>
   );
 }
