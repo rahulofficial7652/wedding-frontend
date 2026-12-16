@@ -35,10 +35,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import {
-  WALLET_UPDATED_EVENT,
-  getWalletCredits,
-} from "@/lib/credit-wallet";
+import { WALLET_UPDATED_EVENT, getWalletCredits } from "@/lib/credit-wallet";
 import { authService } from "@/services/auth.service";
 import type { AuthUser } from "@/types/auth.types";
 
@@ -76,10 +73,10 @@ export function Navbar({ user }: NavbarProps) {
       await authService.logout();
       queryClient.clear();
       toast.success("Signed out");
-      router.replace("/login");
+      router.replace("/");
     } catch {
       queryClient.clear();
-      router.replace("/login");
+      router.replace("/");
     } finally {
       setLoggingOut(false);
     }
@@ -108,18 +105,21 @@ export function Navbar({ user }: NavbarProps) {
       <div className="relative flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-8">
           <Link
-            href="/albums"
+            href="/"
             className="flex items-center gap-2.5 text-foreground transition-opacity hover:opacity-85"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <Camera className="h-4 w-4" />
             </span>
-            <span className="font-[family-name:var(--font-script)] text-2xl font-normal tracking-wide">
+            <span className="font-script text-2xl font-normal tracking-wide">
               Lumière
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+          <nav
+            className="hidden items-center gap-1 md:flex"
+            aria-label="Primary"
+          >
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = pathname.startsWith(item.href);
@@ -131,7 +131,7 @@ export function Navbar({ user }: NavbarProps) {
                     "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
                     active
                       ? "bg-secondary text-foreground"
-                      : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                      : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
                   )}
                 >
                   <Icon className="h-4 w-4" />
@@ -256,7 +256,7 @@ export function Navbar({ user }: NavbarProps) {
                     "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium",
                     active
                       ? "bg-secondary text-foreground"
-                      : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                      : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
                   )}
                 >
                   <Icon className="h-4 w-4" />

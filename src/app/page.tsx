@@ -29,10 +29,16 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getErrorMessage, getStoredToken } from "@/lib/api-client";
+import {
+  clearAuthSession,
+  getErrorMessage,
+  getStoredToken,
+  getStoredUser,
+} from "@/lib/api-client";
 import { CREDIT_PACKS } from "@/lib/credit-wallet";
 import { cn } from "@/lib/utils";
 import { authService } from "@/services/auth.service";
+import type { AuthUser } from "@/types/auth.types";
 
 const WORKFLOW_STEPS = [
   {
@@ -89,6 +95,7 @@ const WORKFLOW_STEPS = [
 export default function LandingPage() {
   const router = useRouter();
   const [checkedAuth, setCheckedAuth] = useState(false);
+  const [loggedInUser, setLoggedInUser] = useState<AuthUser | null>(null);
   const [activeWorkflowStep, setActiveWorkflowStep] = useState(1);
 
   const [authTab, setAuthTab] = useState<"signin" | "signup">("signin");
@@ -101,12 +108,30 @@ export default function LandingPage() {
 
   useEffect(() => {
     const token = getStoredToken();
-    if (token) {
-      router.replace("/albums");
-      return;
+    const user = getStoredUser();
+    if (token && user) {
+      setLoggedInUser(user);
+    } else {
+      setLoggedInUser(null);
     }
     setCheckedAuth(true);
-  }, [router]);
+  }, []);
+
+  const dashboardHref =
+    loggedInUser?.role === "SUPERADMIN" ? "/admin" : "/albums";
+
+  const handleHomeLogout = async () => {
+    setSubmitting(true);
+    try {
+      await authService.logout();
+    } catch {
+      clearAuthSession();
+    } finally {
+      setLoggedInUser(null);
+      setSubmitting(false);
+      toast.success("Signed out");
+    }
+  };
 
   const handleDemoLogin = async (event: FormEvent) => {
     event.preventDefault();
@@ -161,19 +186,19 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-background">
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link href="/" className="flex items-center gap-2.5">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-6 lg:px-8">
+          <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <Camera className="h-4 w-4" />
             </span>
-            <span className="font-[family-name:var(--font-script)] text-2xl font-normal tracking-wide">
+            <span className="font-script text-xl font-normal tracking-wide sm:text-2xl">
               Lumière
             </span>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <Button
               variant="ghost"
               size="sm"
@@ -190,28 +215,33 @@ export default function LandingPage() {
             >
               <a href="#pricing">Pricing</a>
             </Button>
-            <Button variant="outline" size="sm" asChild className="gap-1.5">
-              <Link href="/super-admin">
-                <ShieldCheck className="h-3.5 w-3.5 text-rose-500" />
-                <span className="hidden sm:inline">Super Admin</span>
-              </Link>
-            </Button>
+            {loggedInUser ? (
+              <Button size="sm" asChild className="gap-1.5">
+                <Link href={dashboardHref}></Link>
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" asChild className="gap-1.5">
+                <Link href="/register">
+                  <span className="hidden sm:inline">Get Started</span>
+                </Link>
+              </Button>
+            )}
             <ThemeToggle />
           </div>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-10 sm:px-6 lg:px-8">
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
         {/* Split-Screen Hero: Full Breathing Room */}
-        <section className="grid min-h-[calc(100vh-8rem)] grid-cols-1 items-center gap-10 py-6 lg:grid-cols-12 lg:gap-12">
+        <section className="grid grid-cols-1 items-center gap-8 py-4 sm:gap-10 sm:py-6 lg:min-h-[calc(100vh-8rem)] lg:grid-cols-12 lg:gap-12">
           {/* Left Hero Copy */}
-          <div className="space-y-6 lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-rose-300/70 bg-rose-50/80 px-3.5 py-1 text-xs font-semibold text-rose-700 shadow-xs dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300">
-              <Sparkles className="h-3.5 w-3.5" />
-              Wedding Gallery &amp; Client Selection Studio
+          <div className="space-y-5 text-center sm:space-y-6 lg:col-span-7 lg:text-left">
+            <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-rose-300/70 bg-rose-50/80 px-3 py-1 text-[11px] font-semibold text-rose-700 shadow-xs sm:gap-2 sm:px-3.5 sm:text-xs dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300">
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Wedding Gallery &amp; Client Selection Studio</span>
             </div>
 
-            <h1 className="font-sans text-4xl font-bold leading-[1.15] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+            <h1 className="font-sans text-3xl font-bold leading-[1.15] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
               Deliver timeless{" "}
               <span className="animate-float-gentle relative inline-block bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 bg-clip-text text-transparent">
                 wedding albums
@@ -219,186 +249,219 @@ export default function LandingPage() {
               at effortless scale.
             </h1>
 
-            <p className="max-w-xl text-base leading-relaxed text-stone-600 sm:text-lg dark:text-stone-300">
+            <p className="mx-auto max-w-xl text-sm leading-relaxed text-stone-600 sm:text-base md:text-lg lg:mx-0 dark:text-stone-300">
               Upload unlimited wedding photographs for free, share private
               proofing galleries directly on WhatsApp, and pay only when your
               couples finalize their favorite memories.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-medium text-foreground">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/80 px-3 py-1.5 shadow-2xs">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[11px] font-medium text-foreground sm:gap-3 sm:text-xs lg:justify-start">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/80 px-2.5 py-1.5 shadow-2xs sm:px-3">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
                 Unlimited Free Uploads
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/80 px-3 py-1.5 shadow-2xs">
-                <BookOpen className="h-3.5 w-3.5 text-rose-500" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/80 px-2.5 py-1.5 shadow-2xs sm:px-3">
+                <BookOpen className="h-3.5 w-3.5 shrink-0 text-rose-500" />
                 2-Page 3D Book View
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/80 px-3 py-1.5 shadow-2xs">
-                <Share2 className="h-3.5 w-3.5 text-amber-500" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/80 px-2.5 py-1.5 shadow-2xs sm:px-3">
+                <Share2 className="h-3.5 w-3.5 shrink-0 text-amber-500" />
                 1-Click WhatsApp Share
               </span>
             </div>
           </div>
 
-          {/* Right Side: Interactive Login / Sign Up Card */}
-          <div className="lg:col-span-5">
-            <Card className="overflow-hidden border-rose-200/80 bg-card/95 shadow-xl backdrop-blur-xs dark:border-stone-800">
-              <CardHeader className="pb-4">
-                <div className="mb-3 grid grid-cols-2 rounded-xl bg-secondary p-1">
-                  <button
+          {/* Right Side: Interactive Login / Sign Up Card (or Logged-In Dashboard Card) */}
+          <div className="mx-auto w-full max-w-md lg:col-span-5 lg:max-w-none">
+            {loggedInUser ? (
+              <Card className="overflow-hidden border-rose-200/80 bg-card/95 shadow-xl backdrop-blur-xs dark:border-stone-800">
+                <CardHeader className="pb-3">
+                  <Badge variant="success" className="mb-2 w-fit">
+                    Signed in
+                  </Badge>
+                  <CardTitle className="font-sans text-lg font-bold sm:text-xl">
+                    Welcome back, {loggedInUser.name}
+                  </CardTitle>
+                  <CardDescription className="break-all">{loggedInUser.email}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <Button asChild className="w-full">
+                    <Link href={dashboardHref}>
+                      {loggedInUser.role === "SUPERADMIN"
+                        ? "Open Super Admin Panel"
+                        : "Open Studio Albums"}
+                    </Link>
+                  </Button>
+                  <Button
                     type="button"
-                    onClick={() => setAuthTab("signin")}
-                    className={cn(
-                      "rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer",
-                      authTab === "signin"
-                        ? "bg-background text-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
+                    variant="outline"
+                    className="w-full"
+                    disabled={submitting}
+                    onClick={() => void handleHomeLogout()}
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Signing out...
+                      </>
+                    ) : (
+                      "Sign out"
                     )}
-                  >
-                    Studio Login
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAuthTab("signup")}
-                    className={cn(
-                      "rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer",
-                      authTab === "signup"
-                        ? "bg-background text-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    Create Account
-                  </button>
-                </div>
-
-                <CardTitle className="font-sans text-xl font-bold">
-                  {authTab === "signin"
-                    ? "Sign in to Studio Admin"
-                    : "Create your Studio Account"}
-                </CardTitle>
-                <CardDescription>
-                  {authTab === "signin"
-                    ? "Demo credentials are pre-filled so you can explore immediately."
-                    : "Start with 300 free selected photo credits — no card needed."}
-                </CardDescription>
-              </CardHeader>
-
-              <CardContent className="space-y-4">
-                {authTab === "signin" ? (
-                  <form onSubmit={handleDemoLogin} className="space-y-3.5">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="home-login-email">Email</Label>
-                      <Input
-                        id="home-login-email"
-                        type="email"
-                        value={loginEmail}
-                        onChange={(e) => setLoginEmail(e.target.value)}
-                        disabled={submitting}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="home-login-password">Password</Label>
-                      <Input
-                        id="home-login-password"
-                        type="password"
-                        value={loginPassword}
-                        onChange={(e) => setLoginPassword(e.target.value)}
-                        disabled={submitting}
-                      />
-                    </div>
-                    <Button
-                      type="submit"
-                      className="w-full"
-                      disabled={submitting}
-                    >
-                      {submitting ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Opening Studio...
-                        </>
-                      ) : (
-                        "Sign in to Dashboard"
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <Card className="overflow-hidden border-rose-200/80 bg-card/95 shadow-xl backdrop-blur-xs dark:border-stone-800">
+                <CardHeader className="p-4 pb-3 sm:p-6 sm:pb-4">
+                  <div className="mb-3 grid grid-cols-2 rounded-xl bg-secondary p-1">
+                    <button
+                      type="button"
+                      onClick={() => setAuthTab("signin")}
+                      className={cn(
+                        "rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer",
+                        authTab === "signin"
+                          ? "bg-background text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground",
                       )}
-                    </Button>
-                  </form>
-                ) : (
-                  <form onSubmit={handleCreateAccount} className="space-y-3.5">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="home-signup-name">Studio / Your Name</Label>
-                      <Input
-                        id="home-signup-name"
-                        placeholder="Ex: Royal Lens Studio"
-                        value={signupName}
-                        onChange={(e) => setSignupName(e.target.value)}
-                        disabled={submitting}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="home-signup-email">Email</Label>
-                      <Input
-                        id="home-signup-email"
-                        type="email"
-                        placeholder="studio@example.com"
-                        value={signupEmail}
-                        onChange={(e) => setSignupEmail(e.target.value)}
-                        disabled={submitting}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="home-signup-password">Password</Label>
-                      <Input
-                        id="home-signup-password"
-                        type="password"
-                        placeholder="Create a strong password"
-                        value={signupPassword}
-                        onChange={(e) => setSignupPassword(e.target.value)}
-                        disabled={submitting}
-                      />
-                    </div>
-                    <Button
-                      type="submit"
-                      className="w-full"
-                      disabled={submitting}
                     >
-                      {submitting ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Creating Account...
-                        </>
-                      ) : (
-                        "Create Studio Account"
+                      Studio Login
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAuthTab("signup")}
+                      className={cn(
+                        "rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer",
+                        authTab === "signup"
+                          ? "bg-background text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground",
                       )}
-                    </Button>
-                  </form>
-                )}
+                    >
+                      Create Account
+                    </button>
+                  </div>
 
-                <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-stone-600 dark:text-stone-300">
-                  <span>Platform Owner?</span>
-                  <Link
-                    href="/super-admin"
-                    className="inline-flex items-center gap-1 font-semibold text-rose-600 hover:underline dark:text-rose-400"
-                  >
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    Super Admin Control →
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
+                  <CardTitle className="font-sans text-lg font-bold sm:text-xl">
+                    {authTab === "signin"
+                      ? "Sign in to Studio Admin"
+                      : "Create your Studio Account"}
+                  </CardTitle>
+                  <CardDescription>
+                    {authTab === "signin"
+                      ? "Demo credentials are pre-filled so you can explore immediately."
+                      : "Start with 300 free selected photo credits — no card needed."}
+                  </CardDescription>
+                </CardHeader>
+
+                <CardContent className="space-y-4 p-4 pt-0 sm:p-6 sm:pt-0">
+                  {authTab === "signin" ? (
+                    <form onSubmit={handleDemoLogin} className="space-y-3.5">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="home-login-email">Email</Label>
+                        <Input
+                          id="home-login-email"
+                          type="email"
+                          value={loginEmail}
+                          onChange={(e) => setLoginEmail(e.target.value)}
+                          disabled={submitting}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="home-login-password">Password</Label>
+                        <Input
+                          id="home-login-password"
+                          type="password"
+                          value={loginPassword}
+                          onChange={(e) => setLoginPassword(e.target.value)}
+                          disabled={submitting}
+                        />
+                      </div>
+                      <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={submitting}
+                      >
+                        {submitting ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Opening Studio...
+                          </>
+                        ) : (
+                          "Sign in to Dashboard"
+                        )}
+                      </Button>
+                    </form>
+                  ) : (
+                    <form
+                      onSubmit={handleCreateAccount}
+                      className="space-y-3.5"
+                    >
+                      <div className="space-y-1.5">
+                        <Label htmlFor="home-signup-name">
+                          Studio / Your Name
+                        </Label>
+                        <Input
+                          id="home-signup-name"
+                          placeholder="Ex: Royal Lens Studio"
+                          value={signupName}
+                          onChange={(e) => setSignupName(e.target.value)}
+                          disabled={submitting}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="home-signup-email">Email</Label>
+                        <Input
+                          id="home-signup-email"
+                          type="email"
+                          placeholder="studio@example.com"
+                          value={signupEmail}
+                          onChange={(e) => setSignupEmail(e.target.value)}
+                          disabled={submitting}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="home-signup-password">Password</Label>
+                        <Input
+                          id="home-signup-password"
+                          type="password"
+                          placeholder="Create a strong password"
+                          value={signupPassword}
+                          onChange={(e) => setSignupPassword(e.target.value)}
+                          disabled={submitting}
+                        />
+                      </div>
+                      <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={submitting}
+                      >
+                        {submitting ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Creating Account...
+                          </>
+                        ) : (
+                          "Create Studio Account"
+                        )}
+                      </Button>
+                    </form>
+                  )}
+                </CardContent>
+              </Card>
+            )}
           </div>
         </section>
 
         {/* How It Works — Cleanly Separated 7-Step Studio Workflow */}
         <section
           id="how-it-works"
-          className="mt-24 border-t border-border/80 pt-20 space-y-10 scroll-mt-20 lg:mt-32 lg:pt-24"
+          className="mt-14 space-y-8 border-t border-border/80 pt-12 scroll-mt-20 sm:mt-20 sm:space-y-10 sm:pt-16 lg:mt-32 lg:pt-24"
         >
           <div className="mx-auto max-w-2xl text-center">
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-rose-600 dark:text-rose-400">
               <Sparkles className="h-3.5 w-3.5" />
               How It Works
             </p>
-            <h2 className="mt-2 font-sans text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h2 className="mt-2 font-sans text-xl font-bold tracking-tight text-foreground sm:text-2xl md:text-3xl">
               From Upload to Final Album in 7 Simple Steps
             </h2>
             <p className="mt-2 text-sm text-stone-600 dark:text-stone-300">
@@ -407,7 +470,7 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
             {WORKFLOW_STEPS.map((item) => {
               const Icon = item.icon;
               const isActive = activeWorkflowStep === item.step;
@@ -417,11 +480,11 @@ export default function LandingPage() {
                   type="button"
                   onClick={() => setActiveWorkflowStep(item.step)}
                   className={cn(
-                    "group flex flex-col justify-between rounded-2xl border p-5 text-left transition-all duration-200 hover:-translate-y-1 hover:shadow-md cursor-pointer",
+                    "group flex flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-200 hover:-translate-y-1 hover:shadow-md cursor-pointer sm:p-5",
                     isActive
                       ? "border-rose-400 bg-rose-50/85 shadow-sm ring-2 ring-rose-300/60 dark:border-rose-500/70 dark:bg-rose-950/35"
                       : "border-border bg-card hover:border-rose-300 dark:hover:border-rose-500/40",
-                    item.step === 7 && "sm:col-span-2 lg:col-span-2"
+                    item.step === 7 && "sm:col-span-2 lg:col-span-2",
                   )}
                 >
                   <div>
@@ -429,7 +492,7 @@ export default function LandingPage() {
                       <span
                         className={cn(
                           "flex h-9 w-9 items-center justify-center rounded-xl",
-                          item.accent
+                          item.accent,
                         )}
                       >
                         <Icon className="h-4.5 w-4.5" />
@@ -454,14 +517,14 @@ export default function LandingPage() {
         {/* Prepaid Credit Packs Pricing Showcase */}
         <section
           id="pricing"
-          className="mt-24 border-t border-border/80 pt-20 pb-12 space-y-10 scroll-mt-20 lg:mt-28 lg:pt-24"
+          className="mt-14 space-y-8 border-t border-border/80 pt-12 pb-8 scroll-mt-20 sm:mt-20 sm:space-y-10 sm:pt-16 sm:pb-12 lg:mt-28 lg:pt-24"
         >
           <div className="mx-auto max-w-2xl text-center">
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-rose-600 dark:text-rose-400">
               <Sparkles className="h-3.5 w-3.5" />
               Prepaid Studio Wallet
             </p>
-            <h2 className="mt-2 font-sans text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h2 className="mt-2 font-sans text-xl font-bold tracking-tight text-foreground sm:text-2xl md:text-3xl">
               Upload Unlimited Free. Pay Only Per Client-Selected Photo.
             </h2>
             <p className="mt-2 text-sm text-stone-600 dark:text-stone-300">
@@ -471,17 +534,17 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-3">
             {CREDIT_PACKS.map((pack) => {
               const isPopular = Boolean(pack.badge);
               return (
                 <div
                   key={pack.id}
                   className={cn(
-                    "flex flex-col justify-between rounded-2xl border p-6 transition-all",
+                    "flex flex-col justify-between rounded-2xl border p-5 transition-all sm:p-6",
                     isPopular
                       ? "border-rose-400 bg-rose-50/70 shadow-md ring-1 ring-rose-300/70 dark:border-rose-500/60 dark:bg-rose-950/25"
-                      : "border-border bg-card"
+                      : "border-border bg-card",
                   )}
                 >
                   <div>
@@ -493,7 +556,7 @@ export default function LandingPage() {
                         <Badge variant="warning">{pack.badge}</Badge>
                       ) : null}
                     </div>
-                    <p className="mt-3 font-sans text-3xl font-bold tracking-tight text-foreground">
+                    <p className="mt-3 font-sans text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                       ₹{pack.priceInr.toLocaleString("en-IN")}
                     </p>
                     <p className="mt-1 text-sm font-semibold text-rose-600 dark:text-rose-300">

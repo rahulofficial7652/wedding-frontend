@@ -95,7 +95,7 @@ import {
 } from "@/hooks/useAlbums";
 import { useBatchUpload } from "@/hooks/useBatchUpload";
 import {
-  useAlbumPhotos,
+  useInfiniteAlbumPhotos,
   useDeletePhoto,
   useDeletePhotosBatch,
   useUpdatePhotoStatus,
@@ -141,11 +141,11 @@ export default function AlbumDetailPage() {
   const router = useRouter();
   const albumId = typeof params.id === "string" ? params.id : "";
 
-  const [page, setPage] = useState(0);
   const [statusFilter, setStatusFilter] = useState<SelectionState | "ALL">(
     "ALL"
   );
   const [activeFolder, setActiveFolder] = useState<string>("ALL");
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const [filenameSearch, setFilenameSearch] = useState("");
   const [showFolderPopup, setShowFolderPopup] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -180,10 +180,29 @@ export default function AlbumDetailPage() {
   } = useAlbum(albumId);
 
   const {
-    data: photosPage,
+    data: photosPages,
     isLoading: photosLoading,
     isFetching: photosFetching,
-  } = useAlbumPhotos(albumId, page, PAGE_SIZE, activeFilter);
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+  } = useInfiniteAlbumPhotos(albumId, PAGE_SIZE, activeFilter);
+
+  useEffect(() => {
+    const target = loadMoreRef.current;
+    if (!target || !hasNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !isFetchingNextPage) {
+          void fetchNextPage();
+        }
+      },
+      { rootMargin: "320px" }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   const updateStatusMutation = useUpdatePhotoStatus(albumId);
   const deletePhotoMutation = useDeletePhoto(albumId);
@@ -212,9 +231,11 @@ export default function AlbumDetailPage() {
     clearQueue,
   } = useBatchUpload(albumId);
 
-  const photos = photosPage?.content ?? [];
-  const totalElements = photosPage?.totalElements ?? 0;
-  const totalPages = photosPage?.totalPages ?? 0;
+  const photos = useMemo(
+    () => photosPages?.pages.flatMap((pageData) => pageData.content) ?? [],
+    [photosPages]
+  );
+  const totalElements = photosPages?.pages[0]?.totalElements ?? 0;
   const totalPhotosCount = album?.totalPhotos ?? totalElements;
   const hasUploadedPhotos = totalPhotosCount > 0 || photos.length > 0;
   const selectedCount = album?.selectedCount ?? 0;
@@ -822,7 +843,6 @@ export default function AlbumDetailPage() {
                   type="button"
                   onClick={() => {
                     setStatusFilter(tab.value);
-                    setPage(0);
                     setSelectedIds(new Set());
                   }}
                   className={cn(
@@ -990,7 +1010,6 @@ export default function AlbumDetailPage() {
                 variant="outline"
                 onClick={() => {
                   setStatusFilter("ALL");
-                  setPage(0);
                 }}
               >
                 Show all photos
@@ -1021,38 +1040,30 @@ export default function AlbumDetailPage() {
         </div>
       )}
 
-      {/* Pagination */}
-      {totalPages > 1 ? (
-        <div className="flex items-center justify-between border-t border-border pt-6">
+      {/* Infinite Scroll Trigger & Photo Progress */}
+      {photos.length > 0 ? (
+        <div className="flex flex-col items-center gap-3 pt-4">
+          <div ref={loadMoreRef} className="h-2 w-full" aria-hidden="true" />
           <p className="text-xs text-muted-foreground">
-            Page {page + 1} of {totalPages} ({totalElements} total photos)
+            Showing {photos.length} of {totalElements} photos
           </p>
-          <div className="flex items-center gap-2">
+          {hasNextPage ? (
             <Button
               size="sm"
               variant="outline"
-              disabled={page === 0 || photosFetching}
-              onClick={() => {
-                setPage((p) => Math.max(0, p - 1));
-                setSelectedIds(new Set());
-              }}
+              disabled={isFetchingNextPage}
+              onClick={() => void fetchNextPage()}
             >
-              <ChevronLeft className="h-4 w-4" />
-              Previous
+              {isFetchingNextPage ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Loading more photos...
+                </>
+              ) : (
+                "Load more photos"
+              )}
             </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page + 1 >= totalPages || photosFetching}
-              onClick={() => {
-                setPage((p) => p + 1);
-                setSelectedIds(new Set());
-              }}
-            >
-              Next
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
+          ) : null}
         </div>
       ) : null}
 

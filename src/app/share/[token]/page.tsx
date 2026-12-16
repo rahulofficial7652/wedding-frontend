@@ -5,8 +5,6 @@ import {
   BookOpen,
   Camera,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Columns2,
   Download,
@@ -23,7 +21,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CelebrationBoom } from "@/components/common/CelebrationBoom";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -69,7 +67,7 @@ import {
   useSubmitPublicSelection,
 } from "@/hooks/useAlbums";
 import {
-  usePublicAlbumPhotos,
+  useInfinitePublicAlbumPhotos,
   useUpdatePublicPhotoSelection,
 } from "@/hooks/usePhotos";
 import { getAlbumStory } from "@/lib/album-story";
@@ -90,10 +88,10 @@ export default function PublicShareGalleryPage() {
   const params = useParams<{ token: string }>();
   const token = typeof params.token === "string" ? params.token : "";
 
-  const [page, setPage] = useState(0);
   const [statusFilter, setStatusFilter] = useState<SelectionState | "ALL">(
     "ALL"
   );
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const [selectedForDownload, setSelectedForDownload] = useState<Set<string>>(
     new Set()
   );
@@ -118,23 +116,43 @@ export default function PublicShareGalleryPage() {
   const activeFilter = statusFilter === "ALL" ? undefined : statusFilter;
 
   const {
-    data: photosPage,
+    data: photosPages,
     isLoading: photosLoading,
     isFetching: photosFetching,
-  } = usePublicAlbumPhotos(
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+  } = useInfinitePublicAlbumPhotos(
     token,
-    page,
     PAGE_SIZE,
     activeFilter,
     Boolean(sharedAlbum)
   );
 
+  useEffect(() => {
+    const target = loadMoreRef.current;
+    if (!target || !hasNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !isFetchingNextPage) {
+          void fetchNextPage();
+        }
+      },
+      { rootMargin: "320px" }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+
   const selectionMutation = useUpdatePublicPhotoSelection(token);
   const submitSelectionMutation = useSubmitPublicSelection(token);
 
-  const photos = photosPage?.content ?? [];
-  const totalElements = photosPage?.totalElements ?? 0;
-  const totalPages = photosPage?.totalPages ?? 0;
+  const photos = useMemo(
+    () => photosPages?.pages.flatMap((pageData) => pageData.content) ?? [],
+    [photosPages]
+  );
+  const totalElements = photosPages?.pages[0]?.totalElements ?? 0;
   const allowDownload = Boolean(sharedAlbum?.allowDownload);
   const allowSelection = Boolean(sharedAlbum?.allowSelection);
   const isSelectionSubmitted = Boolean(sharedAlbum?.selectionSubmitted);
@@ -556,7 +574,6 @@ export default function PublicShareGalleryPage() {
                 type="button"
                 onClick={() => {
                   setStatusFilter(tab.value);
-                  setPage(0);
                   setSelectedForDownload(new Set());
                 }}
                 className={cn(
@@ -601,7 +618,6 @@ export default function PublicShareGalleryPage() {
                   variant="outline"
                   onClick={() => {
                     setStatusFilter("ALL");
-                    setPage(0);
                   }}
                 >
                   View all photos
@@ -625,38 +641,30 @@ export default function PublicShareGalleryPage() {
           </div>
         )}
 
-        {/* Pagination */}
-        {totalPages > 1 ? (
-          <div className="flex items-center justify-between border-t border-border pt-6">
+        {/* Infinite Scroll Trigger & Photo Progress */}
+        {photos.length > 0 ? (
+          <div className="flex flex-col items-center gap-3 pt-4">
+            <div ref={loadMoreRef} className="h-2 w-full" aria-hidden="true" />
             <p className="text-xs text-muted-foreground">
-              Page {page + 1} of {totalPages}
+              Showing {photos.length} of {totalElements} photos
             </p>
-            <div className="flex items-center gap-2">
+            {hasNextPage ? (
               <Button
                 size="sm"
                 variant="outline"
-                disabled={page === 0 || photosFetching}
-                onClick={() => {
-                  setPage((p) => Math.max(0, p - 1));
-                  setSelectedForDownload(new Set());
-                }}
+                disabled={isFetchingNextPage}
+                onClick={() => void fetchNextPage()}
               >
-                <ChevronLeft className="h-4 w-4" />
-                Previous
+                {isFetchingNextPage ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Loading more photos...
+                  </>
+                ) : (
+                  "Load more photos"
+                )}
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={page + 1 >= totalPages || photosFetching}
-                onClick={() => {
-                  setPage((p) => p + 1);
-                  setSelectedForDownload(new Set());
-                }}
-              >
-                Next
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
+            ) : null}
           </div>
         ) : null}
       </main>
