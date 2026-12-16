@@ -8,7 +8,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { formatAdminDisplayName } from "@/components/common/PhotographySideDecor";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getErrorMessage, setAuthSession } from "@/lib/api-client";
+import { getErrorMessage } from "@/lib/api-client";
 import { loginSchema, type LoginFormValues } from "@/schemas/auth.schema";
 import { authService } from "@/services/auth.service";
 

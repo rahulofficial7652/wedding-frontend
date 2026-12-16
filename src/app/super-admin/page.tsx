@@ -8,7 +8,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { formatAdminDisplayName } from "@/components/common/PhotographySideDecor";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,8 +20,9 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getErrorMessage, setAuthSession } from "@/lib/api-client";
+import { clearAuthSession, getErrorMessage } from "@/lib/api-client";
 import { loginSchema, type LoginFormValues } from "@/schemas/auth.schema";
+import { authService } from "@/services/auth.service";
 
 export default function SuperAdminLoginPage() {
   const router = useRouter();
@@ -34,23 +34,22 @@ export default function SuperAdminLoginPage() {
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    // TEMPORARY: Pre-filled demo credentials for Super Admin bypass login
     defaultValues: {
-      email: "superadmin@lumiere.com",
-      password: "SuperAdmin@123",
+      email: "",
+      password: "",
     },
   });
 
   const onSubmit = async (values: LoginFormValues) => {
     setSubmitting(true);
     try {
-      const displayName = formatAdminDisplayName({ email: values.email });
-      setAuthSession("superadmin-bypass-token", {
-        email: values.email,
-        name: displayName,
-        role: "SUPERADMIN",
-      });
-      toast.success(`Welcome to Super Admin Control, ${displayName}! 🛡️`);
+      const response = await authService.login(values);
+      if (response.role !== "SUPERADMIN") {
+        clearAuthSession();
+        toast.error("Access denied. Super Admin account required.");
+        return;
+      }
+      toast.success(`Welcome to Super Admin Control, ${response.name}! 🛡️`);
       router.replace("/admin");
     } catch (error) {
       toast.error(getErrorMessage(error, "Super Admin sign in failed"));

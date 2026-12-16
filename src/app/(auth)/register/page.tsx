@@ -20,8 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { registerLocalAdminAccount } from "@/hooks/useAdmin";
-import { getErrorMessage, setAuthSession } from "@/lib/api-client";
+import { getErrorMessage } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { signupSchema, type SignupFormValues } from "@/schemas/auth.schema";
 import { authService } from "@/services/auth.service";
@@ -68,18 +67,9 @@ export default function RegisterPage() {
   const onSubmit = async (values: SignupFormValues) => {
     setSubmitting(true);
     try {
-      // TEMPORARY: Bypassing backend signup to register studio admin locally for offline testing.
-      // await authService.signup(values);
-      // toast.success("Account created! Please sign in.");
-      // router.replace("/login");
-      registerLocalAdminAccount(values.name, values.email);
-      setAuthSession("bypass-token", {
-        email: values.email,
-        name: values.name,
-        role: "USER",
-      });
-      toast.success(`Welcome, ${values.name}! Your studio account is ready 💕`);
-      router.replace("/albums");
+      await authService.signup(values);
+      toast.success("Account created! Please sign in.");
+      router.replace("/login");
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to create account"));
     } finally {

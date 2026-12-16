@@ -17,7 +17,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { formatAdminDisplayName } from "@/components/common/PhotographySideDecor";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,10 +29,10 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { registerLocalAdminAccount } from "@/hooks/useAdmin";
-import { getStoredToken, setAuthSession } from "@/lib/api-client";
+import { getErrorMessage, getStoredToken } from "@/lib/api-client";
 import { CREDIT_PACKS } from "@/lib/credit-wallet";
 import { cn } from "@/lib/utils";
+import { authService } from "@/services/auth.service";
 
 const WORKFLOW_STEPS = [
   {
@@ -93,8 +92,8 @@ export default function LandingPage() {
   const [activeWorkflowStep, setActiveWorkflowStep] = useState(1);
 
   const [authTab, setAuthTab] = useState<"signin" | "signup">("signin");
-  const [loginEmail, setLoginEmail] = useState("admin@studio.com");
-  const [loginPassword, setLoginPassword] = useState("Admin@123");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
   const [signupName, setSignupName] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
@@ -109,38 +108,48 @@ export default function LandingPage() {
     setCheckedAuth(true);
   }, [router]);
 
-  const handleDemoLogin = (event: FormEvent) => {
+  const handleDemoLogin = async (event: FormEvent) => {
     event.preventDefault();
-    if (!loginEmail.trim()) {
-      toast.error("Please enter your email");
+    if (!loginEmail.trim() || !loginPassword) {
+      toast.error("Please enter your email and password");
       return;
     }
     setSubmitting(true);
-    const displayName = formatAdminDisplayName({ email: loginEmail.trim() });
-    setAuthSession("bypass-token", {
-      email: loginEmail.trim(),
-      name: displayName,
-      role: "USER",
-    });
-    toast.success(`Welcome to ${displayName}! 💕`);
-    router.replace("/albums");
+    try {
+      const response = await authService.login({
+        email: loginEmail.trim(),
+        password: loginPassword,
+      });
+      toast.success(`Welcome back, ${response.name}! 💕`);
+      router.replace(response.role === "SUPERADMIN" ? "/admin" : "/albums");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Invalid email or password"));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleCreateAccount = (event: FormEvent) => {
+  const handleCreateAccount = async (event: FormEvent) => {
     event.preventDefault();
-    if (!signupName.trim() || !signupEmail.trim() || !signupPassword.trim()) {
+    if (!signupName.trim() || !signupEmail.trim() || !signupPassword) {
       toast.error("Please fill in your studio name, email, and password");
       return;
     }
     setSubmitting(true);
-    registerLocalAdminAccount(signupName.trim(), signupEmail.trim());
-    setAuthSession("bypass-token", {
-      email: signupEmail.trim(),
-      name: signupName.trim(),
-      role: "USER",
-    });
-    toast.success(`Account created! Welcome, ${signupName.trim()} 💕`);
-    router.replace("/albums");
+    try {
+      await authService.signup({
+        name: signupName.trim(),
+        email: signupEmail.trim(),
+        password: signupPassword,
+      });
+      toast.success("Account created! Please sign in once approved.");
+      setSignupPassword("");
+      setAuthTab("signin");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Unable to create account"));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (!checkedAuth) {
