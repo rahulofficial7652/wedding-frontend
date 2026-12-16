@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import {
   ArrowUpRight,
   Calendar,
@@ -55,11 +54,23 @@ export function AlbumCard({
   onChangeCover,
   onDelete,
 }: AlbumCardProps) {
-  // Fetch first photo (size=1) to display cover preview & fallback total photo count
-  const { data: previewPage } = useAlbumPhotos(album.id, 0, 1);
-  const coverPhoto = previewPage?.content[0];
   const [customCoverUrl, setCustomCoverUrl] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
+
+  const hasKnownCover = Boolean(customCoverUrl ?? album.coverThumbnailUrl);
+  const hasKnownCount = album.totalPhotos != null;
+  const shouldFetchPreview =
+    album.totalPhotos !== 0 && (!hasKnownCover || !hasKnownCount);
+
+  // Fallback preview fetch only when backend DTO doesn't yet include coverThumbnailUrl / totalPhotos
+  const { data: previewPage } = useAlbumPhotos(
+    album.id,
+    0,
+    1,
+    undefined,
+    shouldFetchPreview
+  );
+  const coverPhoto = previewPage?.content[0];
 
   useEffect(() => {
     setAccepted(isAlbumSubmissionAccepted(album.id));
@@ -83,7 +94,8 @@ export function AlbumCard({
       window.removeEventListener(ALBUM_COVER_UPDATED_EVENT, handleCoverUpdate);
   }, [album.id]);
 
-  const effectiveCoverUrl = customCoverUrl ?? coverPhoto?.thumbnailUrl ?? null;
+  const effectiveCoverUrl =
+    customCoverUrl ?? album.coverThumbnailUrl ?? coverPhoto?.thumbnailUrl ?? null;
   const totalPhotos = album.totalPhotos ?? previewPage?.totalElements;
   const selectedCount = album.selectedCount ?? 0;
   // Progress bar tracks ONLY the admin-configured selection limit (e.g., 200 out of 500 uploaded)
@@ -97,11 +109,8 @@ export function AlbumCard({
       : 0;
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: "easeOut" }}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-border/90 bg-card shadow-xs transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-rose-300/80 hover:shadow-[0_18px_38px_-12px_rgba(184,111,125,0.32)] active:scale-[0.98] dark:hover:border-rose-400/40"
+    <article
+      className="group relative flex flex-col overflow-hidden rounded-2xl border border-border/90 bg-card shadow-xs transition-all duration-300 ease-out animate-fade-up hover:-translate-y-1.5 hover:border-rose-300/80 hover:shadow-[0_18px_38px_-12px_rgba(184,111,125,0.32)] active:scale-[0.98] dark:hover:border-rose-400/40"
     >
       <Link
         href={`/albums/${album.id}`}
@@ -262,6 +271,6 @@ export function AlbumCard({
         </div>
       </div>
 
-    </motion.article>
+    </article>
   );
 }

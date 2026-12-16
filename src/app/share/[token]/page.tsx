@@ -21,6 +21,7 @@ import {
   Send,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -28,10 +29,31 @@ import { CelebrationBoom } from "@/components/common/CelebrationBoom";
 import { EmptyState } from "@/components/common/EmptyState";
 import { PhotoGridSkeleton } from "@/components/common/PageSkeleton";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
-import { AlbumBookViewDialog } from "@/components/photos/AlbumBookViewDialog";
-import { ComparePhotosDialog } from "@/components/photos/ComparePhotosDialog";
-import { LightboxModal } from "@/components/photos/LightboxModal";
 import { PhotoMasonryGrid } from "@/components/photos/PhotoMasonryGrid";
+
+const AlbumBookViewDialog = dynamic(
+  () =>
+    import("@/components/photos/AlbumBookViewDialog").then(
+      (mod) => mod.AlbumBookViewDialog
+    ),
+  { ssr: false }
+);
+
+const ComparePhotosDialog = dynamic(
+  () =>
+    import("@/components/photos/ComparePhotosDialog").then(
+      (mod) => mod.ComparePhotosDialog
+    ),
+  { ssr: false }
+);
+
+const LightboxModal = dynamic(
+  () =>
+    import("@/components/photos/LightboxModal").then(
+      (mod) => mod.LightboxModal
+    ),
+  { ssr: false }
+);
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {

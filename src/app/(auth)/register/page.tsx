@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { motion } from "framer-motion";
 import { Camera, Check, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -83,12 +82,7 @@ export default function RegisterPage() {
         <ThemeToggle />
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
-        className="w-full max-w-md"
-      >
+      <div className="w-full max-w-md animate-fade-up">
         <div className="mb-8 flex flex-col items-center text-center">
           <Link
             href="/"
@@ -214,7 +208,7 @@ export default function RegisterPage() {
             </CardFooter>
           </form>
         </Card>
-      </motion.div>
+      </div>
     </div>
   );
 }

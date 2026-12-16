@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import {
   Check,
   ChevronLeft,
@@ -252,13 +251,11 @@ export function PhotoMasonryGrid({
             : undefined;
 
         return (
-          <motion.figure
+          <figure
             key={photo.id}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, delay: Math.min(index * 0.015, 0.2) }}
+            style={{ animationDelay: `${Math.min(index * 15, 180)}ms` }}
             className={cn(
-              "group relative mb-4 break-inside-avoid overflow-hidden rounded-xl border bg-muted transition-all duration-200",
+              "group relative mb-4 break-inside-avoid overflow-hidden rounded-xl border bg-muted transition-all duration-200 animate-fade-up",
               isChecked
                 ? "border-primary ring-2 ring-primary/30"
                 : "border-border hover:border-foreground/25"
@@ -432,7 +429,7 @@ export function PhotoMasonryGrid({
                 </Button>
               </div>
             ) : null}
-          </motion.figure>
+          </figure>
         );
       })}
       </div>

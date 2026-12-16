@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { albumKeys } from "@/hooks/useAlbums";
-import { addLocalPhotos, photoKeys, readLocalPhotosAsync } from "@/hooks/usePhotos";
+import { photoKeys } from "@/hooks/usePhotos";
 import { getErrorMessage } from "@/lib/api-client";
 import {
   generateWebPThumbnail,
@@ -13,19 +13,9 @@ import {
 import { photoService } from "@/services/photo.service";
 import { ApiError } from "@/types/api.types";
 import type {
-  ClientPhotoResponseDTO,
   FileMetaDTO,
   UploadQueueItem,
 } from "@/types/photo.types";
-
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("Failed to read image preview"));
-    reader.readAsDataURL(blob);
-  });
-}
 
 const MAX_BATCH_SIZE = 100; // Matches backend @Size(max = 100)
 const UPLOAD_CONCURRENCY = 6;
@@ -134,44 +124,6 @@ export function useBatchUpload(albumId: string) {
             continue;
           }
 
-          // TEMPORARY: Local offline upload bypass so photos upload without backend server.
-          const newLocalPhotos: ClientPhotoResponseDTO[] = [];
-          for (const { item, processed } of prepared) {
-            try {
-              const photoId = `local-photo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-              const thumbnailUrl = await blobToDataUrl(processed.blob);
-              newLocalPhotos.push({
-                id: photoId,
-                thumbnailUrl,
-                originalFileName: item.originalFileName,
-                relativePath: item.relativePath ?? null,
-                selectionState: "PENDING",
-                clientComment: null,
-                width: processed.width ?? null,
-                height: processed.height ?? null,
-              });
-              totalSucceeded += 1;
-              updateItem(item.localId, {
-                photoId,
-                status: "completed",
-                progress: 100,
-                error: undefined,
-              });
-            } catch (err) {
-              totalFailed += 1;
-              updateItem(item.localId, {
-                status: "failed",
-                progress: 0,
-                error: getErrorMessage(err, "Local preview failed"),
-              });
-            }
-          }
-          if (newLocalPhotos.length > 0) {
-            await readLocalPhotosAsync(albumId);
-            addLocalPhotos(albumId, newLocalPhotos);
-          }
-
-          /*
           // Step 2: Request presigned S3 PUT URLs from Spring Boot backend
           const filesPayload: FileMetaDTO[] = prepared.map(
             ({ item, processed }) => ({
@@ -316,7 +268,6 @@ export function useBatchUpload(albumId: string) {
               }
             }
           }
-          */
         }
 
         if (totalSucceeded > 0) {

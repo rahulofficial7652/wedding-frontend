@@ -27,6 +27,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -39,12 +40,33 @@ import {
   AlbumDetailHeaderSkeleton,
   PhotoGridSkeleton,
 } from "@/components/common/PageSkeleton";
-import { AlbumBookViewDialog } from "@/components/photos/AlbumBookViewDialog";
 import { BatchUploadDropzone } from "@/components/photos/BatchUploadDropzone";
-import { ComparePhotosDialog } from "@/components/photos/ComparePhotosDialog";
-import { LightboxModal } from "@/components/photos/LightboxModal";
 import { PhotoMasonryGrid } from "@/components/photos/PhotoMasonryGrid";
 import { UploadQueuePanel } from "@/components/photos/UploadQueuePanel";
+
+const AlbumBookViewDialog = dynamic(
+  () =>
+    import("@/components/photos/AlbumBookViewDialog").then(
+      (mod) => mod.AlbumBookViewDialog
+    ),
+  { ssr: false }
+);
+
+const ComparePhotosDialog = dynamic(
+  () =>
+    import("@/components/photos/ComparePhotosDialog").then(
+      (mod) => mod.ComparePhotosDialog
+    ),
+  { ssr: false }
+);
+
+const LightboxModal = dynamic(
+  () =>
+    import("@/components/photos/LightboxModal").then(
+      (mod) => mod.LightboxModal
+    ),
+  { ssr: false }
+);
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {

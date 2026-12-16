@@ -12,6 +12,7 @@ export interface AlbumResponseDTO {
   createdAt: string;
   totalPhotos?: number | null;
   selectedCount?: number | null;
+  coverThumbnailUrl?: string | null;
   maxSelectionLimit?: number | null;
   selectionSubmitted?: boolean | null;
   expiryDays?: number | null;
