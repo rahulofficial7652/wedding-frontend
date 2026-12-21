@@ -15,6 +15,9 @@ export const createAlbumSchema = z.object({
     .min(1, "Album title is required")
     .max(120, "Album title must be under 120 characters"),
   maxSelectionLimit: optionalMaxSelectionLimit,
+  client: z
+    .string()
+    .trim()
 });
 
 export const shareSettingsSchema = z.object({

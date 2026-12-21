@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { PasswordInput } from "@/components/common/PasswordInput";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -114,9 +115,8 @@ export default function SuperAdminLoginPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="superadmin-password">Password</Label>
-                <Input
+                <PasswordInput
                   id="superadmin-password"
-                  type="password"
                   autoComplete="current-password"
                   disabled={submitting}
                   {...register("password")}

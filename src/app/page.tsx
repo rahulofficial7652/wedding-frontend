@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { PasswordInput } from "@/components/common/PasswordInput";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -367,9 +368,8 @@ export default function LandingPage() {
                       </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="home-login-password">Password</Label>
-                        <Input
+                        <PasswordInput
                           id="home-login-password"
-                          type="password"
                           value={loginPassword}
                           onChange={(e) => setLoginPassword(e.target.value)}
                           disabled={submitting}
@@ -420,9 +420,8 @@ export default function LandingPage() {
                       </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="home-signup-password">Password</Label>
-                        <Input
+                        <PasswordInput
                           id="home-signup-password"
-                          type="password"
                           placeholder="Create a strong password"
                           value={signupPassword}
                           onChange={(e) => setSignupPassword(e.target.value)}

@@ -140,10 +140,10 @@ export function CreateAlbumDialog({
               placeholder="Ex : Ajay Kumar"
               autoFocus
               disabled={isPending}
-              {...register("title")}
+              {...register("client")}
             />
-            {errors.title ? (
-              <p className="text-xs text-destructive">{errors.title.message}</p>
+            {errors.client ? (
+              <p className="text-xs text-destructive">{errors.client.message}</p>
             ) : null}
           </div>
           <div className="space-y-2">

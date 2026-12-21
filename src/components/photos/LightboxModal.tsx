@@ -55,8 +55,7 @@ interface LightboxModalProps {
 }
 
 const SELECTION_OPTIONS: Array<{ value: SelectionState; label: string }> = [
-  { value: "SELECT", label: "Selected" },
-  { value: "APPROVED", label: "Approved" },
+  { value: "SELECT", label: "Selected"},
   { value: "PENDING", label: "Non Selected" },
 ];
 
