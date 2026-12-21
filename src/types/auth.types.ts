@@ -22,7 +22,8 @@ export interface SignupResponseDTO {
   id: string;
   name: string;
   email: string;
-  role: UserRole;
+  role: UserRole | string;
+  token?: string;
 }
 
 export interface AuthUser {

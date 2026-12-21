@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { GoogleAuthButton } from "@/components/common/GoogleAuthButton";
 import { PasswordInput } from "@/components/common/PasswordInput";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { Badge } from "@/components/ui/badge";
@@ -108,6 +109,16 @@ export default function LandingPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    const oauthResult = authService.consumeGoogleOAuthTokenFromLocation();
+    if (oauthResult) {
+      if (oauthResult.ok) {
+        toast.success(`Welcome back, ${oauthResult.user.name}! 💕`);
+        router.replace(oauthResult.redirectTo);
+        return;
+      }
+      toast.error(oauthResult.error);
+    }
+
     const token = getStoredToken();
     const user = getStoredUser();
     if (token && user) {
@@ -116,7 +127,7 @@ export default function LandingPage() {
       setLoggedInUser(null);
     }
     setCheckedAuth(true);
-  }, []);
+  }, [router]);
 
   const dashboardHref =
     loggedInUser?.role === "SUPERADMIN" ? "/admin" : "/albums";
@@ -163,12 +174,17 @@ export default function LandingPage() {
     }
     setSubmitting(true);
     try {
-      await authService.signup({
+      const result = await authService.signupAndAuthenticate({
         name: signupName.trim(),
         email: signupEmail.trim(),
         password: signupPassword,
       });
-      toast.success("Account created! Please sign in once approved.");
+      if (result.authenticated) {
+        toast.success(`Welcome, ${result.user.name}! 💕`);
+        router.replace(result.redirectTo);
+        return;
+      }
+      toast.info(result.message);
       setSignupPassword("");
       setAuthTab("signin");
     } catch (error) {
@@ -389,6 +405,10 @@ export default function LandingPage() {
                           "Sign in to Dashboard"
                         )}
                       </Button>
+                      <GoogleAuthButton
+                        label="Continue with Google"
+                        disabled={submitting}
+                      />
                     </form>
                   ) : (
                     <form
@@ -442,6 +462,10 @@ export default function LandingPage() {
                           "Create Studio Account"
                         )}
                       </Button>
+                      <GoogleAuthButton
+                        label="Sign up with Google"
+                        disabled={submitting}
+                      />
                     </form>
                   )}
                 </CardContent>

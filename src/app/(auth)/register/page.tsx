@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { GoogleAuthButton } from "@/components/common/GoogleAuthButton";
 import { PasswordInput } from "@/components/common/PasswordInput";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ import { authService } from "@/services/auth.service";
 export default function RegisterPage() {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
+  const [approvalNotice, setApprovalNotice] = useState<string | null>(null);
 
   const {
     register,
@@ -66,10 +68,20 @@ export default function RegisterPage() {
 
   const onSubmit = async (values: SignupFormValues) => {
     setSubmitting(true);
+    setApprovalNotice(null);
     try {
-      await authService.signup(values);
-      toast.success("Account created! Please sign in.");
-      router.replace("/login");
+      const result = await authService.signupAndAuthenticate(values);
+      if (result.authenticated) {
+        toast.success(`Welcome, ${result.user.name}!`);
+        router.replace(result.redirectTo);
+        return;
+      }
+      setApprovalNotice(result.message);
+      if (result.pendingApproval) {
+        toast.info(result.message);
+      } else {
+        toast.success(result.message);
+      }
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to create account"));
     } finally {
@@ -111,6 +123,15 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate>
             <CardContent className="space-y-4">
+              {approvalNotice ? (
+                <div
+                  role="status"
+                  className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-900 dark:text-amber-200"
+                >
+                  {approvalNotice}
+                </div>
+              ) : null}
+
               <div className="space-y-2">
                 <Label htmlFor="signup-name">Full name</Label>
                 <Input
@@ -195,6 +216,11 @@ export default function RegisterPage() {
                   "Create account"
                 )}
               </Button>
+
+              <GoogleAuthButton
+                label="Sign up with Google"
+                disabled={submitting}
+              />
 
               <p className="text-center text-sm text-muted-foreground">
                 Already have an account?{" "}

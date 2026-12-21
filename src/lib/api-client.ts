@@ -1,7 +1,7 @@
 import { ApiError, type ErrorResponse } from "@/types/api.types";
 import type { AuthUser } from "@/types/auth.types";
 
-const API_BASE_URL = (
+export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080"
 ).replace(/\/$/, "");
 

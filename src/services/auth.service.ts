@@ -3,13 +3,29 @@ import {
   clearAuthSession,
   setAuthSession,
 } from "@/lib/api-client";
-import type { MessageResponse } from "@/types/api.types";
+import {
+  completeGoogleLoginFromToken,
+  consumeGoogleOAuthTokenFromLocation,
+  getGoogleLoginUrl,
+  startGoogleLogin,
+} from "@/lib/google-auth";
+import { ApiError, type MessageResponse } from "@/types/api.types";
 import type {
+  AuthUser,
   LoginRequestDTO,
   LoginResponseDTO,
   SignupRequestDTO,
   SignupResponseDTO,
 } from "@/types/auth.types";
+
+export function getPostAuthRoute(role?: string | null): string {
+  const normalized = role?.trim().replace(/^ROLE_/, "").toUpperCase();
+  return normalized === "SUPERADMIN" ? "/admin" : "/albums";
+}
+
+export type SignupAuthResult =
+  | { authenticated: true; user: AuthUser; redirectTo: string }
+  | { authenticated: false; pendingApproval: boolean; message: string };
 
 export const authService = {
   async login(payload: LoginRequestDTO): Promise<LoginResponseDTO> {
@@ -33,6 +49,63 @@ export const authService = {
       skipAuth: true,
     });
   },
+
+  async signupAndAuthenticate(
+    payload: SignupRequestDTO
+  ): Promise<SignupAuthResult> {
+    const created = await authService.signup(payload);
+
+    if (created.token) {
+      const user: AuthUser = {
+        email: created.email,
+        name: created.name,
+        role: String(created.role),
+      };
+      setAuthSession(created.token, user);
+      return {
+        authenticated: true,
+        user,
+        redirectTo: getPostAuthRoute(user.role),
+      };
+    }
+
+    try {
+      const session = await authService.login({
+        email: payload.email,
+        password: payload.password,
+      });
+      const user: AuthUser = {
+        email: session.email,
+        name: session.name,
+        role: String(session.role),
+      };
+      return {
+        authenticated: true,
+        user,
+        redirectTo: getPostAuthRoute(user.role),
+      };
+    } catch (error) {
+      if (error instanceof ApiError && error.errorCode === "ACCOUNT_INACTIVE") {
+        return {
+          authenticated: false,
+          pendingApproval: true,
+          message:
+            "Account created! It is pending admin approval before you can sign in.",
+        };
+      }
+      return {
+        authenticated: false,
+        pendingApproval: false,
+        message: "Account created! Please sign in to continue.",
+      };
+    }
+  },
+
+  getPostAuthRoute,
+  getGoogleLoginUrl,
+  startGoogleLogin,
+  completeGoogleLoginFromToken,
+  consumeGoogleOAuthTokenFromLocation,
 
   async logout(): Promise<MessageResponse> {
     try {

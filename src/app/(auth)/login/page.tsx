@@ -4,9 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Camera, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { GoogleAuthButton } from "@/components/common/GoogleAuthButton";
 import { PasswordInput } from "@/components/common/PasswordInput";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,17 @@ import { authService } from "@/services/auth.service";
 export default function LoginPage() {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const oauthResult = authService.consumeGoogleOAuthTokenFromLocation();
+    if (!oauthResult) return;
+    if (oauthResult.ok) {
+      toast.success(`Welcome back, ${oauthResult.user.name}`);
+      router.replace(oauthResult.redirectTo);
+    } else {
+      toast.error(oauthResult.error);
+    }
+  }, [router]);
 
   const {
     register,
@@ -132,6 +144,11 @@ export default function LoginPage() {
                   "Sign in"
                 )}
               </Button>
+
+              <GoogleAuthButton
+                label="Continue with Google"
+                disabled={submitting}
+              />
 
               <p className="text-center text-sm text-muted-foreground">
                 New to Lumière?{" "}
