@@ -80,7 +80,7 @@ const PAGE_SIZE = 100;
 const GUEST_FILTERS: Array<{ label: string; value: SelectionState | "ALL" }> = [
   { label: "All Photos", value: "ALL" },
   { label: "Selected", value: "SELECT" },
-  // { label: "Approved", value: "APPROVED" },
+  { label: "Approved", value: "APPROVED" },
   { label: "Unselected", value: "PENDING" },
 ];
 
@@ -111,6 +111,7 @@ export default function PublicShareGalleryPage() {
     isLoading: albumLoading,
     isError: albumError,
     error: albumErrorObj,
+    refetch: refetchSharedAlbum,
   } = usePublicSharedAlbum(token);
 
   const activeFilter = statusFilter === "ALL" ? undefined : statusFilter;
@@ -148,9 +149,17 @@ export default function PublicShareGalleryPage() {
   const selectionMutation = useUpdatePublicPhotoSelection(token);
   const submitSelectionMutation = useSubmitPublicSelection(token);
 
-  const photos = useMemo(
+  const rawPhotos = useMemo(
     () => photosPages?.pages.flatMap((pageData) => pageData.content) ?? [],
     [photosPages]
+  );
+  // Frontend safety filter on top of backend selectionState filtering (backend remains source of truth)
+  const photos = useMemo(
+    () =>
+      statusFilter === "ALL"
+        ? rawPhotos
+        : rawPhotos.filter((photo) => photo.selectionState === statusFilter),
+    [rawPhotos, statusFilter]
   );
   const totalElements = photosPages?.pages[0]?.totalElements ?? 0;
   const allowDownload = Boolean(sharedAlbum?.allowDownload);
@@ -181,12 +190,39 @@ export default function PublicShareGalleryPage() {
     status: SelectionState,
     comment?: string | null
   ) => {
-    if (isSelectionLocked) return;
+    if (isSelectionLocked) {
+      const msg = isSelectionSubmitted
+        ? "Selection is already submitted and locked."
+        : "Selection is currently disabled for this gallery.";
+      setSelectionAlert(msg);
+      toast.error(msg, { id: "selection-locked" });
+      return;
+    }
+
+    const safeStatus: SelectionState =
+      status === "SELECT" || status === "PENDING" ? status : "SELECT";
+    const existing = rawPhotos.find((p) => p.id === photoId);
+    const isNewlySelecting =
+      safeStatus === "SELECT" && existing?.selectionState !== "SELECT";
+
+    // Frontend pre-validation (backend remains final authority)
+    if (
+      isNewlySelecting &&
+      maxSelectionLimit !== null &&
+      selectedCount >= maxSelectionLimit
+    ) {
+      const msg = `Maximum photo selection limit (${maxSelectionLimit}) reached.`;
+      setSelectionAlert(msg);
+      toast.error(msg, { id: "selection-limit" });
+      void refetchSharedAlbum();
+      return;
+    }
+
     setSelectionAlert(null);
     try {
       await selectionMutation.mutateAsync({
         photoId,
-        status,
+        status: safeStatus,
         comment,
       });
     } catch (error) {
@@ -213,17 +249,21 @@ export default function PublicShareGalleryPage() {
   };
 
   const handleConfirmSubmitSelection = async () => {
-    await submitSelectionMutation.mutateAsync();
-    setSubmitModalOpen(false);
-    setSelectionAlert(null);
-    if (submitBoomTimerRef.current !== null) {
-      window.clearTimeout(submitBoomTimerRef.current);
+    try {
+      await submitSelectionMutation.mutateAsync();
+      setSubmitModalOpen(false);
+      setSelectionAlert(null);
+      if (submitBoomTimerRef.current !== null) {
+        window.clearTimeout(submitBoomTimerRef.current);
+      }
+      setSubmitBoomKey((prev) => prev + 1);
+      setShowThankYouCard(true);
+      submitBoomTimerRef.current = window.setTimeout(() => {
+        setSubmitBoomKey(0);
+      }, 3400);
+    } catch {
+      // Error feedback handled by mutation onError toast
     }
-    setSubmitBoomKey((prev) => prev + 1);
-    setShowThankYouCard(true);
-    submitBoomTimerRef.current = window.setTimeout(() => {
-      setSubmitBoomKey(0);
-    }, 3400);
   };
 
   const handleBulkDownloadSelected = async () => {
@@ -575,6 +615,7 @@ export default function PublicShareGalleryPage() {
                 onClick={() => {
                   setStatusFilter(tab.value);
                   setSelectedForDownload(new Set());
+                  void refetchSharedAlbum();
                 }}
                 className={cn(
                   "rounded-full px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer",

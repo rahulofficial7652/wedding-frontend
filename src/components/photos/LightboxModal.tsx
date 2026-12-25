@@ -55,9 +55,11 @@ interface LightboxModalProps {
 }
 
 const SELECTION_OPTIONS: Array<{ value: SelectionState; label: string }> = [
-  { value: "SELECT", label: "Selected"},
+  { value: "SELECT", label: "Selected" },
   { value: "PENDING", label: "Non Selected" },
 ];
+
+const MAX_COMMENT_LENGTH = 300;
 
 export function LightboxModal({
   photos,
@@ -173,16 +175,23 @@ export function LightboxModal({
       if (!currentPhoto || !onUpdateStatus || selectionLocked || !allowSelection) {
         return;
       }
+      // Public clients can ONLY send SELECT or PENDING to the backend
+      const safeStatus: SelectionState =
+        mode === "guest" &&
+        nextStatus !== "SELECT" &&
+        nextStatus !== "PENDING"
+          ? "SELECT"
+          : nextStatus;
       const previousStatus = currentPhoto.selectionState;
-      setDraftStatus(nextStatus);
+      setDraftStatus(safeStatus);
       try {
-        const trimmed = draftComment.trim();
-        await onUpdateStatus(currentPhoto.id, nextStatus, trimmed || null);
+        const trimmed = draftComment.trim().slice(0, MAX_COMMENT_LENGTH);
+        await onUpdateStatus(currentPhoto.id, safeStatus, trimmed || null);
       } catch {
         setDraftStatus(previousStatus);
       }
     },
-    [allowSelection, currentPhoto, draftComment, onUpdateStatus, selectionLocked]
+    [allowSelection, currentPhoto, draftComment, mode, onUpdateStatus, selectionLocked]
   );
 
   useEffect(() => {
@@ -725,14 +734,16 @@ export function LightboxModal({
                     disabled={isUpdatingStatus || selectionLocked}
                     onClick={() =>
                       void handleSaveSelection(
-                        currentPhoto.selectionState === "SELECT"
+                        currentPhoto.selectionState === "SELECT" ||
+                          currentPhoto.selectionState === "APPROVED"
                           ? "PENDING"
                           : "SELECT"
                       )
                     }
                     className={cn(
                       "rounded-full px-4 transition-all",
-                      currentPhoto.selectionState === "SELECT"
+                      currentPhoto.selectionState === "SELECT" ||
+                        currentPhoto.selectionState === "APPROVED"
                         ? "bg-rose-500 text-white hover:bg-rose-600"
                         : "bg-white/15 text-white hover:bg-white/25"
                     )}
@@ -740,13 +751,16 @@ export function LightboxModal({
                     <Heart
                       className={cn(
                         "h-4 w-4 transition-transform duration-200",
-                        currentPhoto.selectionState === "SELECT" &&
+                        (currentPhoto.selectionState === "SELECT" ||
+                          currentPhoto.selectionState === "APPROVED") &&
                           "scale-110 fill-current"
                       )}
                     />
-                    {currentPhoto.selectionState === "SELECT"
-                      ? "Selected"
-                      : "Select"}
+                    {currentPhoto.selectionState === "APPROVED"
+                      ? "Approved"
+                      : currentPhoto.selectionState === "SELECT"
+                        ? "Selected"
+                        : "Select"}
                   </Button>
                 </div>
               ) : null}
@@ -774,7 +788,10 @@ export function LightboxModal({
                   </div>
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     {SELECTION_OPTIONS.map((option) => {
-                      const active = draftStatus === option.value;
+                      const active =
+                        draftStatus === option.value ||
+                        (option.value === "SELECT" &&
+                          draftStatus === "APPROVED");
                       return (
                         <Button
                           key={option.value}
@@ -805,14 +822,20 @@ export function LightboxModal({
                 </div>
 
                 <div className="space-y-2">
-                  <label
-                    htmlFor="lightbox-comment"
-                    className="text-xs font-medium text-white/80"
-                  >
-                    Client note / retouching comment
-                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="lightbox-comment"
+                      className="text-xs font-medium text-white/80"
+                    >
+                      Client note / retouching comment
+                    </label>
+                    <span className="text-[11px] tabular-nums text-white/50">
+                      {draftComment.length}/{MAX_COMMENT_LENGTH}
+                    </span>
+                  </div>
                   <Textarea
                     id="lightbox-comment"
+                    maxLength={MAX_COMMENT_LENGTH}
                     value={draftComment}
                     disabled={
                       isUpdatingStatus || selectionLocked || !allowSelection

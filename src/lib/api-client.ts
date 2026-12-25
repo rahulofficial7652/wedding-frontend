@@ -156,6 +156,7 @@ export async function apiRequest<T>(
       headers: requestHeaders,
       body: body !== undefined ? JSON.stringify(body) : undefined,
       credentials: skipAuth ? "omit" : "include",
+      cache: "no-store",
       signal,
     });
   } catch {

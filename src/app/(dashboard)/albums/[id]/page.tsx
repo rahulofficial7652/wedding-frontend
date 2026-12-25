@@ -117,8 +117,7 @@ const PAGE_SIZE = 100;
 const FILTER_TABS: Array<{ label: string; value: SelectionState | "ALL" }> = [
   { label: "All", value: "ALL" },
   { label: "Selected", value: "SELECT" },
-  // TEMPORARY: Approved tab commented out as requested.
-  // { label: "Approved", value: "APPROVED" },
+  { label: "Approved", value: "APPROVED" },
   { label: "Non Selected", value: "PENDING" },
 ];
 
@@ -177,6 +176,7 @@ export default function AlbumDetailPage() {
     isLoading: albumLoading,
     isError: albumError,
     error: albumErrorObj,
+    refetch: refetchAlbum,
   } = useAlbum(albumId);
 
   const {
@@ -269,19 +269,27 @@ export default function AlbumDetailPage() {
   }, [getPhotoFolder, photos]);
 
   const visiblePhotos = useMemo(() => {
+    // Frontend safety filter on top of backend selectionState filtering (backend remains source of truth)
+    const statusFiltered =
+      statusFilter === "ALL"
+        ? photos
+        : photos.filter((photo) => photo.selectionState === statusFilter);
+
     const folderFiltered =
       activeFolder === "ALL"
-        ? photos
+        ? statusFiltered
         : activeFolder === "__UNCATEGORIZED__"
-          ? photos.filter((photo) => getPhotoFolder(photo) === null)
-          : photos.filter((photo) => getPhotoFolder(photo) === activeFolder);
+          ? statusFiltered.filter((photo) => getPhotoFolder(photo) === null)
+          : statusFiltered.filter(
+              (photo) => getPhotoFolder(photo) === activeFolder
+            );
 
     const term = filenameSearch.trim().toLowerCase();
     if (!term) return folderFiltered;
     return folderFiltered.filter((photo) =>
       photo.originalFileName.toLowerCase().includes(term)
     );
-  }, [activeFolder, filenameSearch, getPhotoFolder, photos]);
+  }, [activeFolder, filenameSearch, getPhotoFolder, photos, statusFilter]);
 
   const uploadTargetFolder =
     activeFolder !== "ALL" && activeFolder !== "__UNCATEGORIZED__"
@@ -844,6 +852,7 @@ export default function AlbumDetailPage() {
                   onClick={() => {
                     setStatusFilter(tab.value);
                     setSelectedIds(new Set());
+                    void refetchAlbum();
                   }}
                   className={cn(
                     "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",

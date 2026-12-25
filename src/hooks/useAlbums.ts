@@ -30,6 +30,9 @@ export function useAlbum(albumId: string) {
     queryKey: albumKeys.detail(albumId),
     queryFn: () => albumService.getAlbumById(albumId),
     enabled: Boolean(albumId),
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -194,7 +197,9 @@ export function usePublicSharedAlbum(token: string) {
     queryKey: albumKeys.publicShare(token),
     queryFn: () => albumService.getPublicSharedAlbum(token),
     enabled: Boolean(token),
-    staleTime: 30 * 1000,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 }
 

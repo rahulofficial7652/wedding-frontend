@@ -13,7 +13,6 @@ import { albumKeys } from "@/hooks/useAlbums";
 import { getErrorMessage } from "@/lib/api-client";
 import { albumService } from "@/services/album.service";
 import { photoService } from "@/services/photo.service";
-import type { AlbumResponseDTO, ShareResponseDTO } from "@/types/album.types";
 import { ApiError, type SpringPage } from "@/types/api.types";
 import type {
   ClientPhotoResponseDTO,
@@ -44,24 +43,6 @@ function isSpringPhotoPage(
     "content" in data &&
     Array.isArray((data as { content?: unknown }).content)
   );
-}
-
-function findPhotoInCacheEntries(
-  entries: Array<[readonly unknown[], unknown]>,
-  photoId: string
-): ClientPhotoResponseDTO | undefined {
-  for (const [, data] of entries) {
-    if (isInfinitePhotoData(data)) {
-      for (const page of data.pages) {
-        const match = page.content.find((item) => item.id === photoId);
-        if (match) return match;
-      }
-    } else if (isSpringPhotoPage(data)) {
-      const match = data.content.find((item) => item.id === photoId);
-      if (match) return match;
-    }
-  }
-  return undefined;
 }
 
 function mapCachedPhotoPages(
@@ -142,6 +123,9 @@ export function useAlbumPhotos(
       photoService.getAlbumPhotos(albumId, { page, size, selectionState }),
     enabled: Boolean(albumId) && enabled,
     placeholderData: keepPreviousData,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -165,6 +149,9 @@ export function useInfiniteAlbumPhotos(
         ? undefined
         : lastPage.number + 1,
     enabled: Boolean(albumId) && enabled,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -185,6 +172,9 @@ export function usePublicAlbumPhotos(
       }),
     enabled: Boolean(token) && enabled,
     placeholderData: keepPreviousData,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -208,6 +198,9 @@ export function useInfinitePublicAlbumPhotos(
         ? undefined
         : lastPage.number + 1,
     enabled: Boolean(token) && enabled,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -224,87 +217,46 @@ export function useUpdatePhotoStatus(albumId: string) {
       status: SelectionState;
       comment?: string | null;
     }) => photoService.updatePhotoStatus(photoId, status, comment),
-    onMutate: async ({ photoId, status, comment }) => {
-      await queryClient.cancelQueries({ queryKey: photoKeys.album(albumId) });
-      await queryClient.cancelQueries({ queryKey: albumKeys.detail(albumId) });
-
-      const previousPhotoPages = queryClient.getQueriesData<PhotoPageCache>({
-        queryKey: photoKeys.album(albumId),
-      });
-      const previousAlbumDetail = queryClient.getQueryData<AlbumResponseDTO>(
-        albumKeys.detail(albumId)
-      );
-
-      const match = findPhotoInCacheEntries(previousPhotoPages, photoId);
-      let delta = 0;
-      if (match) {
-        const wasSelected = match.selectionState === "SELECT";
-        const willBeSelected = status === "SELECT";
-        delta = (willBeSelected ? 1 : 0) - (wasSelected ? 1 : 0);
-      }
-
-      queryClient.setQueriesData<PhotoPageCache>(
-        { queryKey: photoKeys.album(albumId) },
-        (old) =>
-          mapCachedPhotoPages(old, (page) => ({
-            ...page,
-            content: page.content.map((item) =>
-              item.id === photoId
-                ? {
-                    ...item,
-                    selectionState: status,
-                    clientComment:
-                      comment !== undefined ? comment : item.clientComment,
-                  }
-                : item
-            ),
-          })) as PhotoPageCache | undefined
-      );
-
-      if (delta !== 0) {
-        queryClient.setQueryData<AlbumResponseDTO>(
-          albumKeys.detail(albumId),
+    onSuccess: (updated) => {
+      if (
+        updated &&
+        typeof updated === "object" &&
+        "id" in updated &&
+        typeof updated.id === "string"
+      ) {
+        queryClient.setQueriesData<PhotoPageCache>(
+          { queryKey: photoKeys.album(albumId) },
           (old) =>
-            old
-              ? {
-                  ...old,
-                  selectedCount: Math.max(0, (old.selectedCount ?? 0) + delta),
-                }
-              : old
+            mapCachedPhotoPages(old, (page) => ({
+              ...page,
+              content: page.content.map((item) =>
+                item.id === updated.id ? updated : item
+              ),
+            })) as PhotoPageCache | undefined
         );
       }
-
-      return { previousPhotoPages, previousAlbumDetail };
-    },
-    onSuccess: (updated) => {
-      queryClient.setQueriesData<PhotoPageCache>(
-        { queryKey: photoKeys.album(albumId) },
-        (old) =>
-          mapCachedPhotoPages(old, (page) => ({
-            ...page,
-            content: page.content.map((item) =>
-              item.id === updated.id ? updated : item
-            ),
-          })) as PhotoPageCache | undefined
-      );
-      void queryClient.invalidateQueries({ queryKey: photoKeys.album(albumId) });
-      void queryClient.invalidateQueries({ queryKey: albumKeys.detail(albumId) });
-      void queryClient.invalidateQueries({ queryKey: albumKeys.list() });
       toast.success("Photo selection updated");
     },
-    onError: (error, _variables, context) => {
-      if (context?.previousPhotoPages) {
-        for (const [queryKey, data] of context.previousPhotoPages) {
-          queryClient.setQueryData(queryKey, data);
-        }
-      }
-      if (context?.previousAlbumDetail !== undefined) {
-        queryClient.setQueryData(
-          albumKeys.detail(albumId),
-          context.previousAlbumDetail
-        );
-      }
+    onError: (error) => {
       toast.error(getErrorMessage(error, "Failed to update photo status"));
+    },
+    onSettled: async () => {
+      // Always sync final state (photos, filtered tabs, selectedCount, maxSelectionLimit) from backend
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: photoKeys.album(albumId) }),
+        queryClient.invalidateQueries({ queryKey: albumKeys.detail(albumId) }),
+        queryClient.invalidateQueries({ queryKey: albumKeys.list() }),
+      ]);
+      await Promise.all([
+        queryClient.refetchQueries({
+          queryKey: photoKeys.album(albumId),
+          type: "active",
+        }),
+        queryClient.refetchQueries({
+          queryKey: albumKeys.detail(albumId),
+          type: "active",
+        }),
+      ]);
     },
   });
 }
@@ -321,96 +273,37 @@ export function useUpdatePublicPhotoSelection(token: string) {
       photoId: string;
       status: SelectionState;
       comment?: string | null;
-    }) =>
-      albumService.updatePublicPhotoSelection(token, photoId, status, comment),
-    onMutate: async ({ photoId, status, comment }) => {
-      await queryClient.cancelQueries({
-        queryKey: photoKeys.publicAlbum(token),
-      });
-      await queryClient.cancelQueries({
-        queryKey: albumKeys.publicShare(token),
-      });
-
-      const previousPhotoPages = queryClient.getQueriesData<PhotoPageCache>({
-        queryKey: photoKeys.publicAlbum(token),
-      });
-      const previousShare = queryClient.getQueryData<ShareResponseDTO>(
-        albumKeys.publicShare(token)
+    }) => {
+      const safeStatus: SelectionState =
+        status === "SELECT" || status === "PENDING" ? status : "SELECT";
+      return albumService.updatePublicPhotoSelection(
+        token,
+        photoId,
+        safeStatus,
+        comment
       );
-
-      const match = findPhotoInCacheEntries(previousPhotoPages, photoId);
-      let delta = 0;
-      if (match) {
-        const wasSelected = match.selectionState === "SELECT";
-        const willBeSelected = status === "SELECT";
-        delta = (willBeSelected ? 1 : 0) - (wasSelected ? 1 : 0);
-      }
-
-      queryClient.setQueriesData<PhotoPageCache>(
-        { queryKey: photoKeys.publicAlbum(token) },
-        (old) =>
-          mapCachedPhotoPages(old, (page) => ({
-            ...page,
-            content: page.content.map((item) =>
-              item.id === photoId
-                ? {
-                    ...item,
-                    selectionState: status,
-                    clientComment:
-                      comment !== undefined ? comment : item.clientComment,
-                  }
-                : item
-            ),
-          })) as PhotoPageCache | undefined
-      );
-
-      if (delta !== 0) {
-        queryClient.setQueryData<ShareResponseDTO>(
-          albumKeys.publicShare(token),
-          (old) =>
-            old
-              ? {
-                  ...old,
-                  selectedCount: Math.max(0, (old.selectedCount ?? 0) + delta),
-                }
-              : old
-        );
-      }
-
-      return { previousPhotoPages, previousShare };
     },
     onSuccess: (updated) => {
-      queryClient.setQueriesData<PhotoPageCache>(
-        { queryKey: photoKeys.publicAlbum(token) },
-        (old) =>
-          mapCachedPhotoPages(old, (page) => ({
-            ...page,
-            content: page.content.map((item) =>
-              item.id === updated.id ? updated : item
-            ),
-          })) as PhotoPageCache | undefined
-      );
-      void queryClient.invalidateQueries({
-        queryKey: photoKeys.publicAlbum(token),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: albumKeys.publicShare(token),
-      });
-      toast.success("Selection saved");
-    },
-    onError: (error, _variables, context) => {
-      if (context?.previousPhotoPages) {
-        for (const [queryKey, data] of context.previousPhotoPages) {
-          queryClient.setQueryData(queryKey, data);
-        }
-      }
-      if (context?.previousShare !== undefined) {
-        queryClient.setQueryData(
-          albumKeys.publicShare(token),
-          context.previousShare
+      if (
+        updated &&
+        typeof updated === "object" &&
+        "id" in updated &&
+        typeof updated.id === "string"
+      ) {
+        queryClient.setQueriesData<PhotoPageCache>(
+          { queryKey: photoKeys.publicAlbum(token) },
+          (old) =>
+            mapCachedPhotoPages(old, (page) => ({
+              ...page,
+              content: page.content.map((item) =>
+                item.id === updated.id ? updated : item
+              ),
+            })) as PhotoPageCache | undefined
         );
       }
-
+      toast.success("Selection saved");
+    },
+    onError: (error) => {
       if (error instanceof ApiError) {
         if (error.errorCode === "SELECTION_LIMIT_REACHED") {
           toast.error(
@@ -424,14 +317,32 @@ export function useUpdatePublicPhotoSelection(token: string) {
             error.message || "Selection is locked and cannot be modified.",
             { id: "selection-locked" }
           );
-          void queryClient.invalidateQueries({
-            queryKey: albumKeys.publicShare(token),
-          });
           return;
         }
       }
 
       toast.error(getErrorMessage(error, "Failed to save selection"));
+    },
+    onSettled: async () => {
+      // Always sync final state (photos, filtered tabs, selectedCount, maxSelectionLimit) from backend
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: photoKeys.publicAlbum(token),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: albumKeys.publicShare(token),
+        }),
+      ]);
+      await Promise.all([
+        queryClient.refetchQueries({
+          queryKey: photoKeys.publicAlbum(token),
+          type: "active",
+        }),
+        queryClient.refetchQueries({
+          queryKey: albumKeys.publicShare(token),
+          type: "active",
+        }),
+      ]);
     },
   });
 }
