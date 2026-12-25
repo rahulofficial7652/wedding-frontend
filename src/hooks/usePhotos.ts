@@ -218,12 +218,13 @@ export function useUpdatePhotoStatus(albumId: string) {
       comment?: string | null;
     }) => photoService.updatePhotoStatus(photoId, status, comment),
     onSuccess: (updated) => {
-      if (
-        updated &&
+      const hasValidPhoto =
+        Boolean(updated) &&
         typeof updated === "object" &&
         "id" in updated &&
-        typeof updated.id === "string"
-      ) {
+        typeof updated.id === "string";
+
+      if (hasValidPhoto) {
         queryClient.setQueriesData<PhotoPageCache>(
           { queryKey: photoKeys.album(albumId) },
           (old) =>
@@ -234,29 +235,26 @@ export function useUpdatePhotoStatus(albumId: string) {
               ),
             })) as PhotoPageCache | undefined
         );
+        // Mark filtered tabs stale without reloading the active photo grid
+        void queryClient.invalidateQueries({
+          queryKey: photoKeys.album(albumId),
+          refetchType: "none",
+        });
+      } else {
+        // Fallback when backend doesn't return the updated photo object
+        void queryClient.invalidateQueries({
+          queryKey: photoKeys.album(albumId),
+        });
       }
+
+      // Sync authoritative counts/limits from lightweight album metadata
+      void queryClient.invalidateQueries({ queryKey: albumKeys.detail(albumId) });
+      void queryClient.invalidateQueries({ queryKey: albumKeys.list() });
       toast.success("Photo selection updated");
     },
     onError: (error) => {
+      void queryClient.invalidateQueries({ queryKey: albumKeys.detail(albumId) });
       toast.error(getErrorMessage(error, "Failed to update photo status"));
-    },
-    onSettled: async () => {
-      // Always sync final state (photos, filtered tabs, selectedCount, maxSelectionLimit) from backend
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: photoKeys.album(albumId) }),
-        queryClient.invalidateQueries({ queryKey: albumKeys.detail(albumId) }),
-        queryClient.invalidateQueries({ queryKey: albumKeys.list() }),
-      ]);
-      await Promise.all([
-        queryClient.refetchQueries({
-          queryKey: photoKeys.album(albumId),
-          type: "active",
-        }),
-        queryClient.refetchQueries({
-          queryKey: albumKeys.detail(albumId),
-          type: "active",
-        }),
-      ]);
     },
   });
 }
@@ -284,12 +282,13 @@ export function useUpdatePublicPhotoSelection(token: string) {
       );
     },
     onSuccess: (updated) => {
-      if (
-        updated &&
+      const hasValidPhoto =
+        Boolean(updated) &&
         typeof updated === "object" &&
         "id" in updated &&
-        typeof updated.id === "string"
-      ) {
+        typeof updated.id === "string";
+
+      if (hasValidPhoto) {
         queryClient.setQueriesData<PhotoPageCache>(
           { queryKey: photoKeys.publicAlbum(token) },
           (old) =>
@@ -300,10 +299,29 @@ export function useUpdatePublicPhotoSelection(token: string) {
               ),
             })) as PhotoPageCache | undefined
         );
+        // Mark filtered tabs stale without reloading the active photo grid
+        void queryClient.invalidateQueries({
+          queryKey: photoKeys.publicAlbum(token),
+          refetchType: "none",
+        });
+      } else {
+        // Fallback when backend doesn't return the updated photo object
+        void queryClient.invalidateQueries({
+          queryKey: photoKeys.publicAlbum(token),
+        });
       }
+
+      // Sync authoritative counts/limits from lightweight share metadata
+      void queryClient.invalidateQueries({
+        queryKey: albumKeys.publicShare(token),
+      });
       toast.success("Selection saved");
     },
     onError: (error) => {
+      void queryClient.invalidateQueries({
+        queryKey: albumKeys.publicShare(token),
+      });
+
       if (error instanceof ApiError) {
         if (error.errorCode === "SELECTION_LIMIT_REACHED") {
           toast.error(
@@ -322,27 +340,6 @@ export function useUpdatePublicPhotoSelection(token: string) {
       }
 
       toast.error(getErrorMessage(error, "Failed to save selection"));
-    },
-    onSettled: async () => {
-      // Always sync final state (photos, filtered tabs, selectedCount, maxSelectionLimit) from backend
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: photoKeys.publicAlbum(token),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: albumKeys.publicShare(token),
-        }),
-      ]);
-      await Promise.all([
-        queryClient.refetchQueries({
-          queryKey: photoKeys.publicAlbum(token),
-          type: "active",
-        }),
-        queryClient.refetchQueries({
-          queryKey: albumKeys.publicShare(token),
-          type: "active",
-        }),
-      ]);
     },
   });
 }

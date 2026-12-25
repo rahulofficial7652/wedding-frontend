@@ -15,6 +15,22 @@ const nextConfig: NextConfig = {
     ],
   },
   reactStrictMode: true,
+  async rewrites() {
+    return [
+      {
+        source: "/api/:path*",
+        destination: "https://run.app*",
+      },
+      {
+        source: "/oauth2/:path*",
+        destination: "https://run.app*",
+      },
+      {
+        source: "/login/oauth2/:path*",
+        destination: "https://run.app*",
+      },
+    ];
+  },
 };
 
 export default nextConfig;

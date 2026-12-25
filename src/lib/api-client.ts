@@ -155,7 +155,7 @@ export async function apiRequest<T>(
       method,
       headers: requestHeaders,
       body: body !== undefined ? JSON.stringify(body) : undefined,
-      credentials: skipAuth ? "omit" : "include",
+      credentials: "include",
       cache: "no-store",
       signal,
     });
