@@ -26,7 +26,7 @@ import { toast } from "sonner";
 import { CelebrationBoom } from "@/components/common/CelebrationBoom";
 import { EmptyState } from "@/components/common/EmptyState";
 import { PhotoGridSkeleton } from "@/components/common/PageSkeleton";
-import { ThemeToggle } from "@/components/common/ThemeToggle";
+import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { PhotoMasonryGrid } from "@/components/photos/PhotoMasonryGrid";
 
 const AlbumBookViewDialog = dynamic(
@@ -332,7 +332,7 @@ export default function PublicShareGalleryPage() {
               </span>
               <span className="font-serif text-lg font-semibold">Lumière</span>
             </div>
-            <ThemeToggle />
+            <AnimatedThemeToggler className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent hover:text-accent-foreground [&_svg]:h-4 [&_svg]:w-4" />
           </div>
         </header>
         <main className="mx-auto flex w-full max-w-lg flex-1 items-center justify-center px-4 py-16">
@@ -402,7 +402,7 @@ export default function PublicShareGalleryPage() {
                   : "Download page"}
               </Button>
             ) : null}
-            <ThemeToggle />
+            <AnimatedThemeToggler className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent hover:text-accent-foreground [&_svg]:h-4 [&_svg]:w-4" />
           </div>
         </div>
 

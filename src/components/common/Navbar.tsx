@@ -24,7 +24,7 @@ import {
 } from "@/components/common/AdminGuideTour";
 import { CreditPacksDialog } from "@/components/common/CreditPacksDialog";
 import { formatAdminDisplayName } from "@/components/common/PhotographySideDecor";
-import { ThemeToggle } from "@/components/common/ThemeToggle";
+import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -184,7 +184,7 @@ export function Navbar({ user }: NavbarProps) {
               {walletCredits.toLocaleString("en-IN")} Credits
             </span>
           </Button>
-          <ThemeToggle />
+          <AnimatedThemeToggler className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent hover:text-accent-foreground [&_svg]:h-4 [&_svg]:w-4" />
 
           <div className="hidden md:block">
             <DropdownMenu>

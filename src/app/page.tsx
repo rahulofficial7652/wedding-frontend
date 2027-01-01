@@ -19,7 +19,8 @@ import { type FormEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { GoogleAuthButton } from "@/components/common/GoogleAuthButton";
 import { PasswordInput } from "@/components/common/PasswordInput";
-import { ThemeToggle } from "@/components/common/ThemeToggle";
+import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
+import { AuroraText } from "@/components/ui/aurora-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,6 +32,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MagicCard } from "@/components/ui/magic-card";
 import {
   clearAuthSession,
   getErrorMessage,
@@ -211,7 +213,7 @@ export default function LandingPage() {
               <Camera className="h-4 w-4" />
             </span>
             <span className="font-script text-xl font-normal tracking-wide sm:text-2xl">
-              Lumière
+              Photexa
             </span>
           </Link>
 
@@ -243,14 +245,15 @@ export default function LandingPage() {
                 </Link>
               </Button>
             )}
-            <ThemeToggle />
+            <AnimatedThemeToggler className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent hover:text-accent-foreground [&_svg]:h-4 [&_svg]:w-4" />
           </div>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <main className="flex w-full flex-1 flex-col">
         {/* Split-Screen Hero: Full Breathing Room */}
-        <section className="grid grid-cols-1 items-center gap-8 py-4 sm:gap-10 sm:py-6 lg:min-h-[calc(100vh-8rem)] lg:grid-cols-12 lg:gap-12">
+        <section className="landing-hero-bg w-full">
+          <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-8 px-4 py-10 sm:gap-10 sm:px-6 sm:py-14 lg:min-h-[calc(100vh-4rem)] lg:grid-cols-12 lg:gap-12 lg:px-8">
           {/* Left Hero Copy */}
           <div className="space-y-5 text-center sm:space-y-6 lg:col-span-7 lg:text-left">
             <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-rose-300/70 bg-rose-50/80 px-3 py-1 text-[11px] font-semibold text-rose-700 shadow-xs sm:gap-2 sm:px-3.5 sm:text-xs dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300">
@@ -260,9 +263,9 @@ export default function LandingPage() {
 
             <h1 className="font-sans text-3xl font-bold leading-[1.15] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
               Deliver timeless{" "}
-              <span className="animate-float-gentle relative inline-block bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 bg-clip-text text-transparent">
+              <AuroraText className="animate-float-gentle">
                 wedding albums
-              </span>{" "}
+              </AuroraText>{" "}
               at effortless scale.
             </h1>
 
@@ -291,7 +294,15 @@ export default function LandingPage() {
           {/* Right Side: Interactive Login / Sign Up Card (or Logged-In Dashboard Card) */}
           <div className="mx-auto w-full max-w-md lg:col-span-5 lg:max-w-none">
             {loggedInUser ? (
-              <Card className="overflow-hidden border-rose-200/80 bg-card/95 shadow-xl backdrop-blur-xs dark:border-stone-800">
+              <Card className="overflow-hidden border-none bg-transparent p-0 shadow-xl">
+                <MagicCard
+                  className="rounded-xl"
+                  gradientSize={260}
+                  gradientColor="#c084fc"
+                  gradientOpacity={0.14}
+                  gradientFrom="#9E7AFF"
+                  gradientTo="#FE8BBB"
+                >
                 <CardHeader className="pb-3">
                   <Badge variant="success" className="mb-2 w-fit">
                     Signed in
@@ -326,9 +337,18 @@ export default function LandingPage() {
                     )}
                   </Button>
                 </CardContent>
+                </MagicCard>
               </Card>
             ) : (
-              <Card className="overflow-hidden border-rose-200/80 bg-card/95 shadow-xl backdrop-blur-xs dark:border-stone-800">
+              <Card className="overflow-hidden border-none bg-transparent p-0 shadow-xl">
+                <MagicCard
+                  className="rounded-xl"
+                  gradientSize={260}
+                  gradientColor="#c084fc"
+                  gradientOpacity={0.14}
+                  gradientFrom="#9E7AFF"
+                  gradientTo="#FE8BBB"
+                >
                 <CardHeader className="p-4 pb-3 sm:p-6 sm:pb-4">
                   <div className="mb-3 grid grid-cols-2 rounded-xl bg-secondary p-1">
                     <button
@@ -469,16 +489,19 @@ export default function LandingPage() {
                     </form>
                   )}
                 </CardContent>
+                </MagicCard>
               </Card>
             )}
+          </div>
           </div>
         </section>
 
         {/* How It Works — Cleanly Separated 7-Step Studio Workflow */}
         <section
           id="how-it-works"
-          className="mt-14 space-y-8 border-t border-border/80 pt-12 scroll-mt-20 sm:mt-20 sm:space-y-10 sm:pt-16 lg:mt-32 lg:pt-24"
+          className="landing-glow-1 w-full py-14 scroll-mt-16 sm:py-20 lg:py-24"
         >
+          <div className="mx-auto w-full max-w-7xl space-y-8 px-4 sm:space-y-10 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-rose-600 dark:text-rose-400">
               <Sparkles className="h-3.5 w-3.5" />
@@ -535,13 +558,15 @@ export default function LandingPage() {
               );
             })}
           </div>
+          </div>
         </section>
 
         {/* Prepaid Credit Packs Pricing Showcase */}
         <section
           id="pricing"
-          className="mt-14 space-y-8 border-t border-border/80 pt-12 pb-8 scroll-mt-20 sm:mt-20 sm:space-y-10 sm:pt-16 sm:pb-12 lg:mt-28 lg:pt-24"
+          className="landing-grid-bg w-full py-14 scroll-mt-16 sm:py-20 lg:py-24"
         >
+          <div className="mx-auto w-full max-w-7xl space-y-8 px-4 sm:space-y-10 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-rose-600 dark:text-rose-400">
               <Sparkles className="h-3.5 w-3.5" />
@@ -611,8 +636,16 @@ export default function LandingPage() {
               );
             })}
           </div>
+          </div>
         </section>
       </main>
-    </div>
+
+      <footer className="landing-dark-bg w-full">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-8 text-xs text-purple-100/75 sm:flex-row sm:px-6 lg:px-8">
+          <p className="font-script text-xl text-white">Photexa</p>
+          <p>Wedding Gallery &amp; Client Selection Studio</p>
+        </div>
+      </footer>
+    </div >
   );
 }
