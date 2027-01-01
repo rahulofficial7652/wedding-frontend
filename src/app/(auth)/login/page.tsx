@@ -74,11 +74,12 @@ export default function LoginPage() {
 
       <div className="w-full max-w-md animate-fade-up">
         <div className="mb-8 flex flex-col items-center text-center">
-          <Link
-            href="/"
-            className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs"
-          >
-            <Camera className="h-5 w-5" />
+          <Link href="/" className="mb-3 inline-flex">
+            <img
+              src="/logo.png"
+              alt="Photexa"
+              className="h-10 w-10 rounded-xl object-contain"
+            />
           </Link>
           <span className="font-serif text-2xl font-medium tracking-tight text-foreground">
             Lumière
@@ -97,79 +98,79 @@ export default function LoginPage() {
             gradientFrom="#9E7AFF"
             gradientTo="#FE8BBB"
           >
-          <CardHeader>
-            <CardTitle className="font-serif text-xl font-medium">
-              Sign in
-            </CardTitle>
-            <CardDescription>
-              Enter your studio credentials to manage albums and client galleries.
-            </CardDescription>
-          </CardHeader>
+            <CardHeader>
+              <CardTitle className="font-serif text-xl font-medium">
+                Sign in
+              </CardTitle>
+              <CardDescription>
+                Enter your studio credentials to manage albums and client galleries.
+              </CardDescription>
+            </CardHeader>
 
-          <form onSubmit={handleSubmit(onSubmit)} noValidate>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="login-email">Email</Label>
-                <Input
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="photographer@studio.com"
+            <form onSubmit={handleSubmit(onSubmit)} noValidate>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="login-email">Email</Label>
+                  <Input
+                    id="login-email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="photographer@studio.com"
+                    disabled={submitting}
+                    {...register("email")}
+                  />
+                  {errors.email ? (
+                    <p className="text-xs text-destructive">
+                      {errors.email.message}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="login-password">Password</Label>
+                  <PasswordInput
+                    id="login-password"
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    disabled={submitting}
+                    {...register("password")}
+                  />
+                  {errors.password ? (
+                    <p className="text-xs text-destructive">
+                      {errors.password.message}
+                    </p>
+                  ) : null}
+                </div>
+              </CardContent>
+
+              <CardFooter className="flex flex-col gap-4">
+                <Button type="submit" className="w-full" disabled={submitting}>
+                  {submitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Signing in...
+                    </>
+                  ) : (
+                    "Sign in"
+                  )}
+                </Button>
+
+                <GoogleAuthButton
+                  label="Continue with Google"
                   disabled={submitting}
-                  {...register("email")}
                 />
-                {errors.email ? (
-                  <p className="text-xs text-destructive">
-                    {errors.email.message}
-                  </p>
-                ) : null}
-              </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="login-password">Password</Label>
-                <PasswordInput
-                  id="login-password"
-                  autoComplete="current-password"
-                  placeholder="••••••••"
-                  disabled={submitting}
-                  {...register("password")}
-                />
-                {errors.password ? (
-                  <p className="text-xs text-destructive">
-                    {errors.password.message}
-                  </p>
-                ) : null}
-              </div>
-            </CardContent>
-
-            <CardFooter className="flex flex-col gap-4">
-              <Button type="submit" className="w-full" disabled={submitting}>
-                {submitting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Signing in...
-                  </>
-                ) : (
-                  "Sign in"
-                )}
-              </Button>
-
-              <GoogleAuthButton
-                label="Continue with Google"
-                disabled={submitting}
-              />
-
-              <p className="text-center text-sm text-muted-foreground">
-                New to Lumière?{" "}
-                <Link
-                  href="/register"
-                  className="font-medium text-foreground underline-offset-4 hover:underline"
-                >
-                  Create an account
-                </Link>
-              </p>
-            </CardFooter>
-          </form>
+                <p className="text-center text-sm text-muted-foreground">
+                  New to Lumière?{" "}
+                  <Link
+                    href="/register"
+                    className="font-medium text-foreground underline-offset-4 hover:underline"
+                  >
+                    Create an account
+                  </Link>
+                </p>
+              </CardFooter>
+            </form>
           </MagicCard>
         </Card>
       </div>

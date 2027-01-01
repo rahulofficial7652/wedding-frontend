@@ -15,12 +15,14 @@ export default function PublicPagesLayout({
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-6 lg:px-8">
           <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Camera className="h-4 w-4" />
-            </span>
-            <span className="font-script text-xl font-normal tracking-wide sm:text-2xl">
+            <img
+              src="/logo.png"
+              alt="Photexa"
+              className="h-10 w-auto rounded-lg object-contain"
+            />
+            {/* <span className="font-script text-xl font-normal tracking-wide sm:text-2xl">
               Photexa
-            </span>
+            </span> */}
           </Link>
 
           <nav className="hidden items-center gap-1 md:flex" aria-label="Public">

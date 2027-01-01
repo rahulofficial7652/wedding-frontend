@@ -327,9 +327,11 @@ export default function PublicShareGalleryPage() {
         <header className="border-b border-border/70">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Camera className="h-4 w-4" />
-              </span>
+              <img
+                src="/logo.png"
+                alt="Photexa"
+                className="h-8 w-8 rounded-lg object-contain"
+              />
               <span className="font-serif text-lg font-semibold">Lumière</span>
             </div>
             <AnimatedThemeToggler className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent hover:text-accent-foreground [&_svg]:h-4 [&_svg]:w-4" />
@@ -353,9 +355,11 @@ export default function PublicShareGalleryPage() {
       <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-md">
         <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Camera className="h-4 w-4" />
-            </span>
+            <img
+              src="/logo.png"
+              alt="Photexa"
+              className="h-8 w-8 shrink-0 rounded-lg object-contain"
+            />
             <span className="truncate font-serif text-lg font-semibold tracking-tight text-foreground">
               {sharedAlbum.title}
             </span>
@@ -577,30 +581,30 @@ export default function PublicShareGalleryPage() {
                 </p>
               ) : null}
               <div className="flex flex-wrap items-center justify-center gap-3 pt-1 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Images className="h-3.5 w-3.5" />
-              {totalPhotosCount} {totalPhotosCount === 1 ? "photo" : "photos"}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Eye className="h-3.5 w-3.5" />
-              {sharedAlbum.viewCount ?? 0} views
-            </span>
-            {sharedAlbum.expiresAt ? (
-              <span className="inline-flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5" />
-                Available until {formatDate(sharedAlbum.expiresAt)}
-              </span>
-            ) : null}
-          </div>
-          {!isSelectionLocked ? (
-            <div className="pt-1">
-              <Badge variant="secondary" className="font-normal">
-                <Heart className="h-3 w-3 text-rose-500" />
-                Tap the heart on any photo or open it to leave retouching notes
-              </Badge>
-            </div>
-          ) : null}
-        </section>
+                <span className="inline-flex items-center gap-1">
+                  <Images className="h-3.5 w-3.5" />
+                  {totalPhotosCount} {totalPhotosCount === 1 ? "photo" : "photos"}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Eye className="h-3.5 w-3.5" />
+                  {sharedAlbum.viewCount ?? 0} views
+                </span>
+                {sharedAlbum.expiresAt ? (
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5" />
+                    Available until {formatDate(sharedAlbum.expiresAt)}
+                  </span>
+                ) : null}
+              </div>
+              {!isSelectionLocked ? (
+                <div className="pt-1">
+                  <Badge variant="secondary" className="font-normal">
+                    <Heart className="h-3 w-3 text-rose-500" />
+                    Tap the heart on any photo or open it to leave retouching notes
+                  </Badge>
+                </div>
+              ) : null}
+            </section>
           );
         })()}
 
@@ -716,8 +720,8 @@ export default function PublicShareGalleryPage() {
         const cleanWa = story.studioWhatsapp.replace(/[^\d]/g, "");
         const waHref = cleanWa
           ? `https://wa.me/${cleanWa}?text=${encodeURIComponent(
-              `Hi ${story.studioName}! I saw the "${sharedAlbum.title}" wedding gallery and would love to inquire about wedding photography.`
-            )}`
+            `Hi ${story.studioName}! I saw the "${sharedAlbum.title}" wedding gallery and would love to inquire about wedding photography.`
+          )}`
           : null;
         const igHandle = story.studioInstagram.replace(/^@/, "").trim();
         const igHref = igHandle

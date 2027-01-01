@@ -8,9 +8,11 @@ export function SiteFooter() {
         {/* Brand */}
         <div>
           <Link href="/" className="inline-flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white ring-1 ring-white/15">
-              <Camera className="h-4 w-4" />
-            </span>
+            <img
+              src="/logo.png"
+              alt="Photexa"
+              className="h-8 w-8 rounded-lg object-contain"
+            />
             <span className="font-script text-2xl font-normal tracking-wide text-white">
               Photexa
             </span>

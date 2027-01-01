@@ -92,12 +92,12 @@ export function Navbar({ user }: NavbarProps) {
 
   const initials = user?.name
     ? user.name
-        .split(" ")
-        .map((part) => part[0])
-        .filter(Boolean)
-        .slice(0, 2)
-        .join("")
-        .toUpperCase()
+      .split(" ")
+      .map((part) => part[0])
+      .filter(Boolean)
+      .slice(0, 2)
+      .join("")
+      .toUpperCase()
     : "P";
 
   return (
@@ -108,9 +108,11 @@ export function Navbar({ user }: NavbarProps) {
             href="/"
             className="flex items-center gap-2.5 text-foreground transition-opacity hover:opacity-85"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Camera className="h-4 w-4" />
-            </span>
+            <img
+              src="/logo.png"
+              alt="Photexa"
+              className="h-8 w-8 rounded-lg object-contain"
+            />
             <span className="font-script text-2xl font-normal tracking-wide">
               Lumière
             </span>
