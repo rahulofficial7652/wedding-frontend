@@ -3,14 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { Button } from "@/components/ui/button";
-
-const FOOTER_LINKS = [
-  { href: "/about-us", label: "About Us" },
-  { href: "/contact", label: "Contact" },
-  { href: "/privacy-policy", label: "Privacy Policy" },
-  { href: "/refund-policy", label: "Refund Policy" },
-  { href: "/terms", label: "Terms & Conditions" },
-];
+import { SiteFooter } from "@/components/common/SiteFooter";
 
 export default function PublicPagesLayout({
   children,
@@ -32,10 +25,7 @@ export default function PublicPagesLayout({
 
           <nav className="hidden items-center gap-1 md:flex" aria-label="Public">
             <Button variant="ghost" size="sm" asChild>
-              <Link href="/about-us">About</Link>
-            </Button>
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/contact">Contact</Link>
+              <Link href="/#how-it-works">How it works</Link>
             </Button>
             <Button variant="ghost" size="sm" asChild>
               <Link href="/#pricing">Pricing</Link>
@@ -55,41 +45,7 @@ export default function PublicPagesLayout({
       </header>
 
       <main className="landing-glow-1 flex-1">{children}</main>
-
-      <footer className="landing-dark-bg w-full">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <Link href="/" className="font-script text-2xl text-white">
-                Photexa
-              </Link>
-              <p className="mt-1 text-xs text-purple-100/75">
-                Wedding Gallery &amp; Client Selection Studio
-              </p>
-            </div>
-
-            <nav
-              aria-label="Legal and support"
-              className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-purple-100/80"
-            >
-              {FOOTER_LINKS.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="transition-colors hover:text-white"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-
-          <div className="flex flex-col justify-between gap-2 border-t border-white/10 pt-5 text-xs text-purple-100/60 sm:flex-row">
-            <p>© {new Date().getFullYear()} Photexa (photexa.in). All rights reserved.</p>
-            <p>Support: support@photexa.in</p>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

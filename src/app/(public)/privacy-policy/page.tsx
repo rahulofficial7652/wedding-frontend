@@ -56,10 +56,10 @@ export default function PrivacyPolicyPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-8 px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
       <div className="space-y-3 text-center">
-        <p className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/70 bg-rose-50/80 px-3 py-1 text-xs font-semibold text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300">
+        {/* <p className="inline-flex items-center gap-1.5 rounded-full border border-rose-300/70 bg-rose-50/80 px-3 py-1 text-xs font-semibold text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300">
           <ShieldCheck className="h-3.5 w-3.5" />
           Legal
-        </p>
+        </p> */}
         <h1 className="font-sans text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
           Privacy Policy
         </h1>
