@@ -69,6 +69,7 @@ const LightboxModal = dynamic(
 );
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { HoldButton } from "@/components/ui/hold-button";
 import {
   Dialog,
   DialogContent,
@@ -281,8 +282,8 @@ export default function AlbumDetailPage() {
         : activeFolder === "__UNCATEGORIZED__"
           ? statusFiltered.filter((photo) => getPhotoFolder(photo) === null)
           : statusFiltered.filter(
-              (photo) => getPhotoFolder(photo) === activeFolder
-            );
+            (photo) => getPhotoFolder(photo) === activeFolder
+          );
 
     const term = filenameSearch.trim().toLowerCase();
     if (!term) return folderFiltered;
@@ -1121,14 +1122,14 @@ export default function AlbumDetailPage() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              variant="outline"
+            <HoldButton
+              variant="destructive"
+              holdingLabel="Keep holding..."
+              completeLabel="Deleted"
               disabled={
                 deleteBatchMutation.isPending || deletePhotoMutation.isPending
               }
-              onClick={() => void handleConfirmPhotoDelete()}
-              className="border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-500/10"
+              onHoldComplete={() => void handleConfirmPhotoDelete()}
             >
               {deleteBatchMutation.isPending || deletePhotoMutation.isPending ? (
                 <>
@@ -1136,25 +1137,25 @@ export default function AlbumDetailPage() {
                   Deleting...
                 </>
               ) : (
-                "Yes"
+                "Yes, hold to delete"
               )}
-            </Button>
-            <Button
-              type="button"
-              variant="default"
-              autoFocus
-              disabled={
-                deleteBatchMutation.isPending || deletePhotoMutation.isPending
-              }
-              onClick={() => setPendingDelete(null)}
-            >
-              No
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </HoldButton>
+          <Button
+            type="button"
+            variant="default"
+            autoFocus
+            disabled={
+              deleteBatchMutation.isPending || deletePhotoMutation.isPending
+            }
+            onClick={() => setPendingDelete(null)}
+          >
+            No
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
 
-      {/* New Category Folder Modal */}
+      {/* New Category Folder Modal */ }
       <Dialog open={newFolderOpen} onOpenChange={setNewFolderOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -1280,11 +1281,12 @@ export default function AlbumDetailPage() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="pt-2">
-            <Button
-              variant="outline"
-              onClick={() => void handleDeleteAlbum()}
+            <HoldButton
+              variant="destructive"
+              holdingLabel="Keep holding..."
+              completeLabel="Deleted"
+              onHoldComplete={() => void handleDeleteAlbum()}
               disabled={deleteAlbumMutation.isPending}
-              className="border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-500/30 dark:text-rose-400"
             >
               {deleteAlbumMutation.isPending ? (
                 <>
@@ -1292,9 +1294,9 @@ export default function AlbumDetailPage() {
                   Deleting...
                 </>
               ) : (
-                "Yes"
+                "Yes, hold to delete"
               )}
-            </Button>
+            </HoldButton>
             <Button
               variant="default"
               autoFocus
@@ -1305,7 +1307,7 @@ export default function AlbumDetailPage() {
             </Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
-    </div>
+      </Dialog >
+    </div >
   );
 }

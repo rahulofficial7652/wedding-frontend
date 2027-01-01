@@ -20,6 +20,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { AlbumsGridSkeleton } from "@/components/common/PageSkeleton";
 import { PhotographySideDecor } from "@/components/common/PhotographySideDecor";
 import { Button } from "@/components/ui/button";
+import { HoldButton } from "@/components/ui/hold-button";
 import {
   Dialog,
   DialogContent,
@@ -482,9 +483,11 @@ export default function AlbumsPage() {
             >
               Cancel
             </Button>
-            <Button
+            <HoldButton
               variant="destructive"
-              onClick={() => void handleConfirmDelete()}
+              holdingLabel="Keep holding..."
+              completeLabel="Deleted"
+              onHoldComplete={() => void handleConfirmDelete()}
               disabled={deleteAlbumMutation.isPending}
             >
               {deleteAlbumMutation.isPending ? (
@@ -493,9 +496,9 @@ export default function AlbumsPage() {
                   Deleting...
                 </>
               ) : (
-                "Delete album"
+                "Hold to delete"
               )}
-            </Button>
+            </HoldButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
