@@ -9,7 +9,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { GoogleAuthButton } from "@/components/common/GoogleAuthButton";
 import { PasswordInput } from "@/components/common/PasswordInput";
-import { ThemeToggle } from "@/components/common/ThemeToggle";
+import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MagicCard } from "@/components/ui/magic-card";
 import { getErrorMessage } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { signupSchema, type SignupFormValues } from "@/schemas/auth.schema";
@@ -92,7 +93,7 @@ export default function RegisterPage() {
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12">
       <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
-        <ThemeToggle />
+        <AnimatedThemeToggler className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent hover:text-accent-foreground [&_svg]:h-4 [&_svg]:w-4" />
       </div>
 
       <div className="w-full max-w-md animate-fade-up">
@@ -111,7 +112,15 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        <Card>
+        <Card className="overflow-hidden border-none bg-transparent p-0 shadow-lg">
+          <MagicCard
+            className="rounded-xl"
+            gradientSize={240}
+            gradientColor="#c084fc"
+            gradientOpacity={0.14}
+            gradientFrom="#9E7AFF"
+            gradientTo="#FE8BBB"
+          >
           <CardHeader>
             <CardTitle className="font-serif text-xl font-medium">
               Create account
@@ -233,6 +242,7 @@ export default function RegisterPage() {
               </p>
             </CardFooter>
           </form>
+          </MagicCard>
         </Card>
       </div>
     </div>

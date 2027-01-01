@@ -1,9 +1,7 @@
 import { ApiError, type ErrorResponse } from "@/types/api.types";
 import type { AuthUser } from "@/types/auth.types";
 
-export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080"
-).replace(/\/$/, "");
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 const TOKEN_STORAGE_KEY = "wedding_album_jwt_token";
 const USER_STORAGE_KEY = "wedding_album_auth_user";
