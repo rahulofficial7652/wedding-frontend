@@ -19,6 +19,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { GoogleAuthButton } from "@/components/common/GoogleAuthButton";
 import { PasswordInput } from "@/components/common/PasswordInput";
+import { SiteFooter } from "@/components/common/SiteFooter";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { AuroraText } from "@/components/ui/aurora-text";
 import { Badge } from "@/components/ui/badge";
@@ -641,42 +642,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="landing-dark-bg w-full">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <p className="font-script text-2xl text-white">Photexa</p>
-              <p className="mt-1 text-xs text-purple-100/75">
-                Wedding Gallery &amp; Client Selection Studio
-              </p>
-            </div>
-            <nav
-              aria-label="Legal and support"
-              className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-purple-100/80"
-            >
-              <Link href="/about-us" className="transition-colors hover:text-white">
-                About Us
-              </Link>
-              <Link href="/contact" className="transition-colors hover:text-white">
-                Contact
-              </Link>
-              <Link href="/privacy-policy" className="transition-colors hover:text-white">
-                Privacy Policy
-              </Link>
-              <Link href="/refund-policy" className="transition-colors hover:text-white">
-                Refund Policy
-              </Link>
-              <Link href="/terms" className="transition-colors hover:text-white">
-                Terms &amp; Conditions
-              </Link>
-            </nav>
-          </div>
-          <div className="flex flex-col justify-between gap-2 border-t border-white/10 pt-5 text-xs text-purple-100/60 sm:flex-row">
-            <p>© {new Date().getFullYear()} Photexa (photexa.in). All rights reserved.</p>
-            <p>Support: support@photexa.in</p>
-          </div>
-        </div>
-      </footer>
-    </div >
+      <SiteFooter />
+    </div>
   );
 }
