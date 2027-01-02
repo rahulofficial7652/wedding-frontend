@@ -106,16 +106,13 @@ export function Navbar({ user }: NavbarProps) {
         <div className="flex items-center gap-8">
           <Link
             href="/"
-            className="flex items-center gap-2.5 text-foreground transition-opacity hover:opacity-85"
+            className="flex items-center text-foreground transition-opacity hover:opacity-85"
           >
             <img
               src="/logo.png"
               alt="Photexa"
-              className="h-8 w-8 rounded-lg object-contain"
+              className="h-10 w-auto object-contain sm:h-11"
             />
-            <span className="font-script text-2xl font-normal tracking-wide">
-              Lumière
-            </span>
           </Link>
 
           <nav

@@ -9,6 +9,7 @@ import {
   Loader2,
   Plus,
   Search,
+  Sparkles,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -147,30 +148,43 @@ export default function AlbumsPage() {
     <div className="space-y-8">
       <PhotographySideDecor />
       <CelebrationBoom boomKey={boomKey} />
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="font-sans text-3xl font-bold tracking-tight text-foreground">
-            Wedding Albums{" "}
-            <span className="inline-block animate-float-gentle" aria-hidden="true">
-              💕
-            </span>
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Curate timeless love stories, upload photo batches, and share
-            romantic client galleries.
-          </p>
-        </div>
+      {/* Stylish Glassmorphic Studio Header */}
+      <div className="relative overflow-hidden rounded-3xl border border-rose-200/75 bg-white/85 px-6 py-5 shadow-[0_12px_36px_-14px_rgba(31,20,56,0.14)] backdrop-blur-md sm:px-8 sm:py-6 dark:border-white/10 dark:bg-zinc-950/75">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-rose-400 via-purple-400 to-amber-400"
+        />
+        <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="space-y-1">
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-rose-600 dark:text-rose-400">
+              <Sparkles className="h-3.5 w-3.5" />
+              Studio Dashboard
+            </p>
+            <h1 className="font-sans text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Wedding Albums{" "}
+              <span className="inline-block animate-float-gentle" aria-hidden="true">
+                💕
+              </span>
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Curate timeless love stories, upload photo batches, and share
+              romantic client galleries.
+            </p>
+          </div>
 
-        <Button
-          data-tour="new-album"
-          onClick={() => {
-            setEditingAlbum(null);
-            setCreateOpen(true);
-          }}
-        >
-          <Plus className="h-4 w-4" />
-          New album
-        </Button>
+          <Button
+            data-tour="new-album"
+            size="lg"
+            className="shrink-0 rounded-full px-6 shadow-md transition-transform hover:-translate-y-0.5"
+            onClick={() => {
+              setEditingAlbum(null);
+              setCreateOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4" />
+            New album
+          </Button>
+        </div>
       </div>
 
       {/* 3-part Album Summary & Filter Bar */}
@@ -255,15 +269,24 @@ export default function AlbumsPage() {
       </div>
 
       {albums && albums.length > 0 ? (
-        <div className="relative max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search albums..."
-            className="pl-9"
-            aria-label="Search albums"
-          />
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-border/70 bg-white/80 p-3 shadow-xs backdrop-blur-sm sm:flex-row sm:items-center dark:border-white/10 dark:bg-zinc-950/65">
+          <div className="relative w-full max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search albums..."
+              className="rounded-xl border-border/80 bg-background/90 pl-9"
+              aria-label="Search albums"
+            />
+          </div>
+          <p className="px-1 text-xs font-medium text-muted-foreground tabular-nums">
+            Showing{" "}
+            <span className="font-semibold text-foreground">
+              {filteredAlbums.length}
+            </span>{" "}
+            of {albums.length} {albums.length === 1 ? "album" : "albums"}
+          </p>
         </div>
       ) : null}
 

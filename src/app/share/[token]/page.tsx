@@ -350,17 +350,18 @@ export default function PublicShareGalleryPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="landing-glow-1 flex min-h-screen flex-col bg-background">
       <CelebrationBoom boomKey={submitBoomKey} />
-      <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-border/80 bg-background/85 backdrop-blur-md">
         <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-3">
             <img
               src="/logo.png"
               alt="Photexa"
-              className="h-8 w-8 shrink-0 rounded-lg object-contain"
+              className="h-9 w-auto shrink-0 object-contain sm:h-10"
             />
-            <span className="truncate font-serif text-lg font-semibold tracking-tight text-foreground">
+            <span className="hidden h-5 w-px bg-border sm:inline-block" />
+            <span className="truncate font-sans text-base font-bold tracking-tight text-foreground sm:text-lg">
               {sharedAlbum.title}
             </span>
           </div>
@@ -370,6 +371,7 @@ export default function PublicShareGalleryPage() {
               <Button
                 size="sm"
                 variant="outline"
+                className="rounded-full"
                 onClick={() => setBookViewOpen(true)}
               >
                 <BookOpen className="h-3.5 w-3.5" />
@@ -380,6 +382,7 @@ export default function PublicShareGalleryPage() {
               <Button
                 size="sm"
                 variant="outline"
+                className="rounded-full"
                 onClick={() => {
                   setSlideshowActive(true);
                   setLightboxIndex(lightboxIndex ?? 0);
@@ -393,6 +396,7 @@ export default function PublicShareGalleryPage() {
               <Button
                 size="sm"
                 variant="outline"
+                className="rounded-full"
                 disabled={downloadingBatch}
                 onClick={() => void handleBulkDownloadSelected()}
               >
@@ -411,7 +415,7 @@ export default function PublicShareGalleryPage() {
         </div>
 
         {/* Sticky Live Selection Status Bar */}
-        <div className="border-t border-border/60 bg-secondary/45">
+        <div className="border-t border-border/60 bg-white/75 backdrop-blur-sm dark:bg-zinc-950/70">
           <div className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
               <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
@@ -467,6 +471,7 @@ export default function PublicShareGalleryPage() {
               ) : allowSelection ? (
                 <Button
                   size="sm"
+                  className="rounded-full bg-gradient-to-r from-rose-500 to-pink-600 px-4 text-white shadow-sm hover:from-rose-600 hover:to-pink-700"
                   onClick={() => setSubmitModalOpen(true)}
                   disabled={submitSelectionMutation.isPending}
                 >

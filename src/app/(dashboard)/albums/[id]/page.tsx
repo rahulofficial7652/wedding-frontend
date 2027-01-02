@@ -131,6 +131,125 @@ const SUGGESTED_FOLDERS = [
   "Reception",
 ];
 
+interface PillColorStyle {
+  active: string;
+  inactive: string;
+}
+
+const CUSTOM_FOLDER_PALETTE: PillColorStyle[] = [
+  {
+    active: "border-sky-500 bg-gradient-to-r from-sky-500 to-cyan-500 text-white shadow-sm",
+    inactive: "border-sky-200 bg-sky-50 text-sky-700 hover:border-sky-300 hover:bg-sky-100 dark:border-sky-800/60 dark:bg-sky-950/35 dark:text-sky-300",
+  },
+  {
+    active: "border-fuchsia-500 bg-gradient-to-r from-fuchsia-500 to-pink-500 text-white shadow-sm",
+    inactive: "border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700 hover:border-fuchsia-300 hover:bg-fuchsia-100 dark:border-fuchsia-800/60 dark:bg-fuchsia-950/35 dark:text-fuchsia-300",
+  },
+  {
+    active: "border-orange-500 bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm",
+    inactive: "border-orange-200 bg-orange-50 text-orange-700 hover:border-orange-300 hover:bg-orange-100 dark:border-orange-800/60 dark:bg-orange-950/35 dark:text-orange-300",
+  },
+  {
+    active: "border-teal-500 bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow-sm",
+    inactive: "border-teal-200 bg-teal-50 text-teal-700 hover:border-teal-300 hover:bg-teal-100 dark:border-teal-800/60 dark:bg-teal-950/35 dark:text-teal-300",
+  },
+  {
+    active: "border-violet-500 bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-sm",
+    inactive: "border-violet-200 bg-violet-50 text-violet-700 hover:border-violet-300 hover:bg-violet-100 dark:border-violet-800/60 dark:bg-violet-950/35 dark:text-violet-300",
+  },
+  {
+    active: "border-rose-500 bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-sm",
+    inactive: "border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100 dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300",
+  },
+];
+
+function getFolderPillStyle(name: string): PillColorStyle {
+  const key = name.trim().toLowerCase();
+  if (key.includes("pre-wedding") || key.includes("pre wedding") || key.includes("couple")) {
+    return {
+      active: "border-pink-500 bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-sm",
+      inactive: "border-pink-200 bg-pink-50 text-pink-700 hover:border-pink-300 hover:bg-pink-100 dark:border-pink-800/60 dark:bg-pink-950/35 dark:text-pink-300",
+    };
+  }
+  if (key.includes("haldi") || key.includes("yellow")) {
+    return {
+      active: "border-amber-500 bg-gradient-to-r from-amber-400 to-yellow-500 text-stone-950 shadow-sm",
+      inactive: "border-amber-200 bg-amber-50 text-amber-800 hover:border-amber-300 hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-300",
+    };
+  }
+  if (key.includes("mehandi") || key.includes("mehndi") || key.includes("henna")) {
+    return {
+      active: "border-emerald-500 bg-gradient-to-r from-emerald-500 to-green-600 text-white shadow-sm",
+      inactive: "border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-300 hover:bg-emerald-100 dark:border-emerald-800/60 dark:bg-emerald-950/35 dark:text-emerald-300",
+    };
+  }
+  if (key.includes("sangeet") || key.includes("dj") || key.includes("dance") || key.includes("party")) {
+    return {
+      active: "border-purple-500 bg-gradient-to-r from-purple-500 to-violet-600 text-white shadow-sm",
+      inactive: "border-purple-200 bg-purple-50 text-purple-700 hover:border-purple-300 hover:bg-purple-100 dark:border-purple-800/60 dark:bg-purple-950/35 dark:text-purple-300",
+    };
+  }
+  if (key.includes("wedding") || key.includes("shaadi") || key.includes("varmala") || key.includes("phera")) {
+    return {
+      active: "border-red-500 bg-gradient-to-r from-rose-600 to-red-600 text-white shadow-sm",
+      inactive: "border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100 dark:border-rose-800/60 dark:bg-rose-950/35 dark:text-rose-300",
+    };
+  }
+  if (key.includes("reception") || key.includes("cocktail")) {
+    return {
+      active: "border-indigo-500 bg-gradient-to-r from-indigo-500 to-blue-600 text-white shadow-sm",
+      inactive: "border-indigo-200 bg-indigo-50 text-indigo-700 hover:border-indigo-300 hover:bg-indigo-100 dark:border-indigo-800/60 dark:bg-indigo-950/35 dark:text-indigo-300",
+    };
+  }
+  if (key.includes("engagement") || key.includes("ring") || key.includes("roka")) {
+    return {
+      active: "border-fuchsia-500 bg-gradient-to-r from-fuchsia-500 to-pink-500 text-white shadow-sm",
+      inactive: "border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700 hover:border-fuchsia-300 hover:bg-fuchsia-100 dark:border-fuchsia-800/60 dark:bg-fuchsia-950/35 dark:text-fuchsia-300",
+    };
+  }
+  if (key.includes("baraat") || key.includes("tilak") || key.includes("vidai")) {
+    return {
+      active: "border-orange-500 bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm",
+      inactive: "border-orange-200 bg-orange-50 text-orange-700 hover:border-orange-300 hover:bg-orange-100 dark:border-orange-800/60 dark:bg-orange-950/35 dark:text-orange-300",
+    };
+  }
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  return CUSTOM_FOLDER_PALETTE[hash % CUSTOM_FOLDER_PALETTE.length]!;
+}
+
+function getFilterTabStyle(value: SelectionState | "ALL"): PillColorStyle {
+  switch (value) {
+    case "ALL":
+      return {
+        active: "border-indigo-500 bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-sm",
+        inactive: "border-indigo-200/80 bg-indigo-50/70 text-indigo-700 hover:border-indigo-300 hover:bg-indigo-100 dark:border-indigo-800/50 dark:bg-indigo-950/30 dark:text-indigo-300",
+      };
+    case "SELECT":
+      return {
+        active: "border-rose-500 bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-sm",
+        inactive: "border-rose-200/80 bg-rose-50/70 text-rose-700 hover:border-rose-300 hover:bg-rose-100 dark:border-rose-800/50 dark:bg-rose-950/30 dark:text-rose-300",
+      };
+    case "APPROVED":
+      return {
+        active: "border-emerald-500 bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-sm",
+        inactive: "border-emerald-200/80 bg-emerald-50/70 text-emerald-700 hover:border-emerald-300 hover:bg-emerald-100 dark:border-emerald-800/50 dark:bg-emerald-950/30 dark:text-emerald-300",
+      };
+    case "PENDING":
+      return {
+        active: "border-amber-500 bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm",
+        inactive: "border-amber-200/80 bg-amber-50/70 text-amber-800 hover:border-amber-300 hover:bg-amber-100 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-300",
+      };
+    default:
+      return {
+        active: "border-slate-500 bg-gradient-to-r from-slate-600 to-slate-700 text-white shadow-sm",
+        inactive: "border-slate-200/80 bg-slate-50/70 text-slate-700 hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300",
+      };
+  }
+}
+
 type PendingPhotoDelete =
   | { type: "batch"; ids: string[] }
   | { type: "single"; photo: ClientPhotoResponseDTO }
@@ -147,6 +266,7 @@ export default function AlbumDetailPage() {
   const [activeFolder, setActiveFolder] = useState<string>("ALL");
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const [filenameSearch, setFilenameSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [showFolderPopup, setShowFolderPopup] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [bookViewOpen, setBookViewOpen] = useState(false);
@@ -230,6 +350,7 @@ export default function AlbumDetailPage() {
     retryAllFailed,
     clearCompleted,
     clearQueue,
+    cancelUpload,
   } = useBatchUpload(albumId);
 
   const photos = useMemo(
@@ -410,21 +531,25 @@ export default function AlbumDetailPage() {
   }
 
   return (
-    <div className="animate-book-open space-y-8 rounded-2xl border border-border/70 bg-card/65 p-5 shadow-sm sm:p-8">
+    <div className="animate-book-open relative overflow-hidden space-y-7 rounded-3xl border border-rose-200/75 bg-white/85 p-5 shadow-[0_18px_50px_-16px_rgba(31,20,56,0.16)] backdrop-blur-md sm:p-8 dark:border-white/10 dark:bg-zinc-950/75">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-rose-400 via-purple-400 to-amber-400"
+      />
       {/* Header */}
       <div className="space-y-4">
         <Link
           href="/albums"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-3 py-1 text-xs font-medium text-muted-foreground shadow-2xs transition-colors hover:border-rose-300 hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           All albums
         </Link>
 
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-sans text-3xl font-medium tracking-tight text-foreground">
+              <h1 className="font-sans text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 {album.title}
               </h1>
               {album.shareEnabled ? (
@@ -446,27 +571,27 @@ export default function AlbumDetailPage() {
               ) : null}
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5 font-medium tabular-nums text-foreground">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-2.5 py-1 font-medium tabular-nums text-foreground">
                 <Images className="h-3.5 w-3.5 text-stone-600 dark:text-stone-400" />
                 All: {totalPhotosCount}
               </span>
-              <span className="inline-flex items-center gap-1.5 font-medium tabular-nums text-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200/80 bg-rose-50/75 px-2.5 py-1 font-medium tabular-nums text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/35 dark:text-rose-300">
                 <Heart className="h-3.5 w-3.5 fill-rose-600 text-rose-600" />
                 Selected: {selectedCount}
                 {album.maxSelectionLimit != null
                   ? ` / ${album.maxSelectionLimit}`
                   : ""}
               </span>
-              <span className="inline-flex items-center gap-1.5 font-medium tabular-nums text-foreground">
-                <MessageSquare className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50/75 px-2.5 py-1 font-medium tabular-nums text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/35 dark:text-amber-300">
+                <MessageSquare className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
                 Comments: {commentedCount}
               </span>
-              <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-2.5 py-1 tabular-nums">
                 <Eye className="h-3.5 w-3.5" />
                 {album.viewCount ?? 0} guest views
               </span>
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-2.5 py-1">
                 <Calendar className="h-3.5 w-3.5" />
                 Created {formatDate(album.createdAt)}
               </span>
@@ -631,13 +756,16 @@ export default function AlbumDetailPage() {
           onRetryAllFailed={() => void retryAllFailed()}
           onClearCompleted={clearCompleted}
           onClearQueue={clearQueue}
+          onCancelUpload={cancelUpload}
         />
       </div>
 
       <Separator />
 
+      {/* Compact Folders + Filter Toolbar Group */}
+      <div className="space-y-3">
       {/* Category Folders Bar */}
-      <div className="space-y-2.5" data-tour="album-folders">
+      <div className="space-y-2" data-tour="album-folders">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-3 text-xs font-semibold tracking-tight text-stone-700 dark:text-stone-300">
             <span className="inline-flex items-center gap-2">
@@ -666,30 +794,51 @@ export default function AlbumDetailPage() {
               </div>
             ) : null}
           </div>
+
+          <AlbumExportControls
+            albumId={album.id}
+            albumTitle={album.title}
+            getFolderName={(photoId) => {
+              const photo = photos.find((p) => p.id === photoId);
+              return photo ? (getPhotoFolder(photo) ?? null) : null;
+            }}
+            leadingActions={
+              <>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  aria-label="New Folder"
+                  title="New Folder"
+                  className="h-8 w-8 rounded-full"
+                  onClick={() => {
+                    setNewFolderName("");
+                    setNewFolderError(null);
+                    setNewFolderOpen(true);
+                  }}
+                >
+                  <FolderPlus className="h-4 w-4" />
+                </Button>
+                <Button
+                  size="sm"
+                  data-tour="album-share"
+                  className="rounded-full"
+                  onClick={() => setShareOpen(true)}
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  Share
+                </Button>
+              </>
+            }
+          />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        {folders.length > 0 ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveFolder("ALL");
-                setSelectedIds(new Set());
-              }}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all cursor-pointer",
-                activeFolder === "ALL"
-                  ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
-                  : "border-stone-200/80 bg-white text-stone-600 hover:border-stone-300 hover:text-stone-900 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-400 dark:hover:text-stone-100"
-              )}
-            >
-              All Folders
-              <span className="opacity-75 tabular-nums">({photos.length})</span>
-            </button>
-
             {folders.map((folder, index) => {
               const active = activeFolder === folder;
               const count = folderCounts.counts[folder] ?? 0;
+              const pillStyle = getFolderPillStyle(folder);
               return (
                 <div
                   key={folder}
@@ -709,10 +858,8 @@ export default function AlbumDetailPage() {
                   }}
                   onDragEnd={() => setDraggedFolder(null)}
                   className={cn(
-                    "group inline-flex items-center rounded-full border text-xs font-medium transition-all",
-                    active
-                      ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
-                      : "border-stone-200/80 bg-white text-stone-700 hover:border-stone-300 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-300",
+                    "group inline-flex items-center rounded-full border text-xs font-semibold transition-all",
+                    active ? pillStyle.active : pillStyle.inactive,
                     draggedFolder === folder && "opacity-50"
                   )}
                 >
@@ -735,7 +882,7 @@ export default function AlbumDetailPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      setActiveFolder(folder);
+                      setActiveFolder((prev) => (prev === folder ? "ALL" : folder));
                       setSelectedIds(new Set());
                     }}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 cursor-pointer"
@@ -792,10 +939,10 @@ export default function AlbumDetailPage() {
                   setSelectedIds(new Set());
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all cursor-pointer",
+                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
                   activeFolder === "__UNCATEGORIZED__"
-                    ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
-                    : "border-stone-200/80 bg-white text-stone-600 hover:border-stone-300 hover:text-stone-900 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-400 dark:hover:text-stone-100"
+                    ? "border-slate-500 bg-gradient-to-r from-slate-600 to-slate-700 text-white shadow-sm"
+                    : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-300"
                 )}
               >
                 Uncategorized
@@ -805,39 +952,7 @@ export default function AlbumDetailPage() {
               </button>
             ) : null}
           </div>
-
-          <AlbumExportControls
-            albumId={album.id}
-            albumTitle={album.title}
-            getFolderName={(photoId) => {
-              const photo = photos.find((p) => p.id === photoId);
-              return photo ? (getPhotoFolder(photo) ?? null) : null;
-            }}
-            leadingActions={
-              <>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="outline"
-                  aria-label="New Folder"
-                  title="New Folder"
-                  className="h-8 w-8"
-                  onClick={() => {
-                    setNewFolderName("");
-                    setNewFolderError(null);
-                    setNewFolderOpen(true);
-                  }}
-                >
-                  <FolderPlus className="h-4 w-4" />
-                </Button>
-                <Button size="sm" data-tour="album-share" onClick={() => setShareOpen(true)}>
-                  <Share2 className="h-3.5 w-3.5" />
-                  Share
-                </Button>
-              </>
-            }
-          />
-        </div>
+        ) : null}
       </div>
 
       {/* Filter & Bulk Action Toolbar */}
@@ -846,6 +961,7 @@ export default function AlbumDetailPage() {
           <div className="flex flex-wrap items-center gap-1.5">
             {FILTER_TABS.map((tab) => {
               const active = statusFilter === tab.value;
+              const tabStyle = getFilterTabStyle(tab.value);
               return (
                 <button
                   key={tab.value}
@@ -856,28 +972,57 @@ export default function AlbumDetailPage() {
                     void refetchAlbum();
                   }}
                   className={cn(
-                    "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
-                    active
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-secondary text-muted-foreground hover:bg-accent hover:text-foreground"
+                    "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer",
+                    active ? tabStyle.active : tabStyle.inactive
                   )}
                 >
-                  {tab.label}
+                  <span>{tab.label}</span>
+                  {tab.value === "ALL" ? (
+                    <span className="opacity-85 tabular-nums">
+                      ({totalPhotosCount})
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
           </div>
 
-          <div className="relative w-52 sm:w-60">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={filenameSearch}
-              onChange={(event) => setFilenameSearch(event.target.value)}
-              placeholder="Search filename (DSC_0142)..."
-              className="h-8 pl-8 text-xs"
+          {searchOpen || filenameSearch ? (
+            <div className="relative w-52 sm:w-60">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={filenameSearch}
+                onChange={(event) => setFilenameSearch(event.target.value)}
+                placeholder="Search filename (DSC_0142)..."
+                autoFocus
+                className="h-8 rounded-full bg-background/90 pr-8 pl-8.5 text-xs"
+                aria-label="Search photos by filename"
+              />
+              <button
+                type="button"
+                aria-label="Close search"
+                onClick={() => {
+                  setFilenameSearch("");
+                  setSearchOpen(false);
+                }}
+                className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
               aria-label="Search photos by filename"
-            />
-          </div>
+              title="Search filename (DSC_0142)"
+              onClick={() => setSearchOpen(true)}
+              className="h-8 w-8 rounded-full bg-background/90"
+            >
+              <Search className="h-3.5 w-3.5" />
+            </Button>
+          )}
         </div>
 
         {visiblePhotos.length > 0 ? (
@@ -986,47 +1131,64 @@ export default function AlbumDetailPage() {
           </div>
         ) : null}
       </div>
+      </div>
 
       {/* Gallery Grid */}
       {photosLoading ? (
         <PhotoGridSkeleton count={12} />
       ) : visiblePhotos.length === 0 ? (
-        <EmptyState
-          icon={Images}
-          title={
-            activeFolder !== "ALL"
-              ? "No photos in this folder"
-              : statusFilter === "ALL"
+        activeFolder !== "ALL" ? (
+          <div className="space-y-3">
+            {activeFolder !== "__UNCATEGORIZED__" ? (
+              <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+                <span>Adding photos directly into</span>
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-semibold",
+                    getFolderPillStyle(activeFolder).active
+                  )}
+                >
+                  <Folder className="h-3 w-3" />
+                  {activeFolder}
+                </span>
+              </div>
+            ) : null}
+            <BatchUploadDropzone
+              onFilesSelected={(files) =>
+                void enqueueFiles(
+                  files,
+                  activeFolder === "__UNCATEGORIZED__" ? null : activeFolder
+                )
+              }
+            />
+          </div>
+        ) : (
+          <EmptyState
+            icon={Images}
+            title={
+              statusFilter === "ALL"
                 ? "This album is empty"
                 : `No ${statusFilter === "PENDING" ? "non-selected" : statusFilter.toLowerCase()} photos`
-          }
-          description={
-            activeFolder !== "ALL"
-              ? "Upload photos while this folder is selected or move existing photos here."
-              : statusFilter === "ALL"
+            }
+            description={
+              statusFilter === "ALL"
                 ? "Drag and drop wedding photos into the upload area above to build this gallery."
                 : "Switch back to All to view every uploaded photo in this album."
-          }
-          action={
-            activeFolder !== "ALL" ? (
-              <Button
-                variant="outline"
-                onClick={() => setActiveFolder("ALL")}
-              >
-                Show all folders
-              </Button>
-            ) : statusFilter !== "ALL" ? (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setStatusFilter("ALL");
-                }}
-              >
-                Show all photos
-              </Button>
-            ) : undefined
-          }
-        />
+            }
+            action={
+              statusFilter !== "ALL" ? (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setStatusFilter("ALL");
+                  }}
+                >
+                  Show all photos
+                </Button>
+              ) : undefined
+            }
+          />
+        )
       ) : (
         <div className={cn(photosFetching && "opacity-75 transition-opacity")}>
           <PhotoMasonryGrid
@@ -1155,77 +1317,119 @@ export default function AlbumDetailPage() {
       </DialogContent>
     </Dialog>
 
-      {/* New Category Folder Modal */ }
+      {/* New Category Folder Modal */}
       <Dialog open={newFolderOpen} onOpenChange={setNewFolderOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-semibold tracking-tight">
-              Create Photo Folder
-            </DialogTitle>
-            <DialogDescription>
-              Organize album photos by ceremony or category (e.g., Haldi,
-              Mehndi, Reception).
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent className="overflow-hidden rounded-3xl border-rose-200/80 p-0 shadow-2xl sm:max-w-md dark:border-stone-800">
+          {/* Top Gradient Accent Rim */}
+          <div
+            aria-hidden="true"
+            className="h-1.5 w-full bg-gradient-to-r from-rose-400 via-purple-400 to-amber-400"
+          />
 
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              handleCreateFolderSubmit();
-            }}
-            className="space-y-4 pt-1"
-          >
-            <div className="space-y-2">
-              <Label htmlFor="new-folder-name">Folder name</Label>
-              <Input
-                id="new-folder-name"
-                value={newFolderName}
-                onChange={(event) => {
-                  setNewFolderName(event.target.value);
-                  setNewFolderError(null);
-                }}
-                placeholder="e.g., Haldi Ceremony"
-                autoFocus
-              />
-              {newFolderError ? (
-                <p className="text-xs font-medium text-rose-600">
-                  {newFolderError}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="space-y-1.5">
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                Quick categories:
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {SUGGESTED_FOLDERS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setNewFolderName(preset)}
-                    className="rounded-full border border-stone-200/80 bg-stone-50 px-2.5 py-1 text-xs font-medium text-stone-700 transition-colors hover:border-stone-300 hover:bg-stone-100 cursor-pointer dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300"
-                  >
-                    {preset}
-                  </button>
-                ))}
+          <div className="space-y-5 p-5 sm:p-6">
+            <DialogHeader className="space-y-2 text-left">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-rose-200/80 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-800/60">
+                  <FolderPlus className="h-5 w-5" />
+                </span>
+                <div>
+                  <DialogTitle className="font-sans text-xl font-bold tracking-tight text-foreground">
+                    Create Photo Folder
+                  </DialogTitle>
+                  <DialogDescription className="text-xs sm:text-sm">
+                    Organize album photos by ceremony or custom category.
+                  </DialogDescription>
+                </div>
               </div>
-            </div>
+            </DialogHeader>
 
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setNewFolderOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit">
-                <FolderPlus className="h-4 w-4" />
-                Create Folder
-              </Button>
-            </DialogFooter>
-          </form>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                handleCreateFolderSubmit();
+              }}
+              className="space-y-4"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="new-folder-name" className="text-xs font-semibold">
+                    Folder name
+                  </Label>
+                  {newFolderName.trim() ? (
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition-all",
+                        getFolderPillStyle(newFolderName).active
+                      )}
+                    >
+                      <Folder className="h-2.5 w-2.5" />
+                      {newFolderName.trim()}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="relative">
+                  <Folder className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="new-folder-name"
+                    value={newFolderName}
+                    onChange={(event) => {
+                      setNewFolderName(event.target.value);
+                      setNewFolderError(null);
+                    }}
+                    placeholder="e.g., Haldi Ceremony"
+                    autoFocus
+                    className="rounded-xl pl-9"
+                  />
+                </div>
+                {newFolderError ? (
+                  <p className="text-xs font-medium text-rose-600">
+                    {newFolderError}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="space-y-2.5 rounded-2xl border border-rose-200/70 bg-gradient-to-br from-rose-50/50 via-white to-amber-50/40 p-3.5 dark:border-stone-800 dark:from-zinc-900/80 dark:via-zinc-900/60 dark:to-zinc-950">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Quick categories
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {SUGGESTED_FOLDERS.map((preset) => {
+                    const presetStyle = getFolderPillStyle(preset);
+                    const isChosen =
+                      newFolderName.trim().toLowerCase() === preset.toLowerCase();
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setNewFolderName(preset)}
+                        className={cn(
+                          "rounded-full border px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
+                          isChosen ? presetStyle.active : presetStyle.inactive
+                        )}
+                      >
+                        {preset}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <DialogFooter className="gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="rounded-full px-5"
+                  onClick={() => setNewFolderOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" className="rounded-full px-6 shadow-md">
+                  <FolderPlus className="h-4 w-4" />
+                  Create Folder
+                </Button>
+              </DialogFooter>
+            </form>
+          </div>
         </DialogContent>
       </Dialog>
 

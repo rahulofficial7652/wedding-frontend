@@ -62,18 +62,18 @@ export function BatchUploadDropzone({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={cn(
-        "relative flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-10 text-center transition-all duration-200",
+        "relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-all duration-200",
         isDragging
-          ? "border-foreground bg-accent/60 scale-[1.005]"
-          : "border-border bg-card/60 hover:border-foreground/30",
+          ? "scale-[1.005] border-rose-400 bg-rose-50/75 shadow-md dark:bg-rose-950/30"
+          : "border-rose-200/80 bg-gradient-to-br from-rose-50/45 via-white/85 to-amber-50/45 hover:border-rose-300 dark:border-stone-700 dark:from-zinc-900/75 dark:via-zinc-900/60 dark:to-zinc-950/75",
         disabled && "pointer-events-none opacity-60"
       )}
     >
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-xs">
+      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 shadow-xs ring-1 ring-rose-200/80 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-800/60">
         <UploadCloud className="h-5 w-5" />
       </div>
 
-      <h3 className="text-sm font-medium text-foreground">
+      <h3 className="text-sm font-semibold text-foreground">
         Drop wedding photos here to upload in batch
       </h3>
       <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
@@ -86,6 +86,7 @@ export function BatchUploadDropzone({
         <Button
           type="button"
           size="sm"
+          className="rounded-full px-4 shadow-xs"
           disabled={disabled}
           onClick={() => fileInputRef.current?.click()}
         >
@@ -97,6 +98,7 @@ export function BatchUploadDropzone({
           type="button"
           size="sm"
           variant="outline"
+          className="rounded-full px-4"
           disabled={disabled}
           onClick={() => folderInputRef.current?.click()}
         >

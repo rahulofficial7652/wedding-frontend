@@ -70,7 +70,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="landing-glow-1 flex min-h-screen flex-col bg-background">
       <Navbar user={user} />
       <main
         className={`mx-auto w-full flex-1 px-4 py-8 sm:px-6 lg:px-8 ${
