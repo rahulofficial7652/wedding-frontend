@@ -4,22 +4,21 @@ import {
   BookOpen,
   Camera,
   CheckCircle2,
-  CloudUpload,
-  FolderPlus,
-  Heart,
+  ChevronDown,
   Loader2,
   Share2,
   ShieldCheck,
   Sparkles,
-  Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { AlbumSelectionShowcase } from "@/components/common/AlbumSelectionShowcase";
 import { GoogleAuthButton } from "@/components/common/GoogleAuthButton";
 import { PasswordInput } from "@/components/common/PasswordInput";
 import { SiteFooter } from "@/components/common/SiteFooter";
+import { WorkflowJourney } from "@/components/common/WorkflowJourney";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { AuroraText } from "@/components/ui/aurora-text";
 import { Badge } from "@/components/ui/badge";
@@ -45,63 +44,10 @@ import { cn } from "@/lib/utils";
 import { authService } from "@/services/auth.service";
 import type { AuthUser } from "@/types/auth.types";
 
-const WORKFLOW_STEPS = [
-  {
-    step: 1,
-    title: "Studio Wallet",
-    desc: "Photo upload & client browsing is 100% free. 1 Credit = 1 Client-Selected photo — deducted only when Admin clicks Accept.",
-    icon: Wallet,
-    accent: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40",
-  },
-  {
-    step: 2,
-    title: "Create Album",
-    desc: "Click New Album to set couple title, selection limit, Wedding Date, Romantic Note & Studio WhatsApp/Instagram footer.",
-    icon: FolderPlus,
-    accent: "text-rose-600 bg-rose-50 dark:bg-rose-950/40",
-  },
-  {
-    step: 3,
-    title: "Upload & Folders",
-    desc: "Batch upload 100–1000+ photos at once and organize into Pre-Wedding, Haldi, Mehandi, Sangeet, Wedding, Reception (with left/right reorder).",
-    icon: CloudUpload,
-    accent: "text-amber-600 bg-amber-50 dark:bg-amber-950/40",
-  },
-  {
-    step: 4,
-    title: "Book View & Compare",
-    desc: "Preview real 2-page wedding album spreads in Book View, or check any 2 similar shots to Compare side-by-side.",
-    icon: BookOpen,
-    accent: "text-rose-600 bg-rose-50 dark:bg-rose-950/40",
-  },
-  {
-    step: 5,
-    title: "Share on WhatsApp",
-    desc: "Enable the guest link in Share settings, increase or decrease selection limit anytime, and send directly via Share on WhatsApp.",
-    icon: Share2,
-    accent: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40",
-  },
-  {
-    step: 6,
-    title: "Client Selection",
-    desc: "Clients view full-screen (1-by-1 finger swipe on mobile), tap ❤️ Select, add retouching notes, view Book View, and tap Final Submit.",
-    icon: Heart,
-    accent: "text-rose-600 bg-rose-50 dark:bg-rose-950/40",
-  },
-  {
-    step: 7,
-    title: "Admin Accept & PC Download",
-    desc: "Click Accept on the submitted album (turns green & marks Complete, deducts credits), then Download selected photos into matching non-empty folders on your PC.",
-    icon: CheckCircle2,
-    accent: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40",
-  },
-];
-
 export default function LandingPage() {
   const router = useRouter();
   const [checkedAuth, setCheckedAuth] = useState(false);
   const [loggedInUser, setLoggedInUser] = useState<AuthUser | null>(null);
-  const [activeWorkflowStep, setActiveWorkflowStep] = useState(1);
 
   const [authTab, setAuthTab] = useState<"signin" | "signup">("signin");
   const [loginEmail, setLoginEmail] = useState("");
@@ -110,6 +56,8 @@ export default function LandingPage() {
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [hideScrollHint, setHideScrollHint] = useState(false);
+  const isPeekingRef = useRef(false);
 
   useEffect(() => {
     const oauthResult = authService.consumeGoogleOAuthTokenFromLocation();
@@ -131,6 +79,128 @@ export default function LandingPage() {
     }
     setCheckedAuth(true);
   }, [router]);
+
+  // Subtle one-time "peek" scroll nudge after 3.5s so visitors notice content below
+  useEffect(() => {
+    if (!checkedAuth || typeof window === "undefined") return;
+    if (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    let rafId: number | null = null;
+
+    const cancelAll = () => {
+      cancelled = true;
+      isPeekingRef.current = false;
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      window.clearTimeout(timer);
+      detachListeners();
+    };
+
+    const onUserInteract = () => {
+      cancelAll();
+    };
+
+    const detachListeners = () => {
+      window.removeEventListener("wheel", onUserInteract);
+      window.removeEventListener("touchmove", onUserInteract);
+      window.removeEventListener("keydown", onUserInteract);
+      window.removeEventListener("pointerdown", onUserInteract);
+      window.removeEventListener("focusin", onUserInteract);
+    };
+
+    window.addEventListener("wheel", onUserInteract, { passive: true });
+    window.addEventListener("touchmove", onUserInteract, { passive: true });
+    window.addEventListener("keydown", onUserInteract);
+    window.addEventListener("pointerdown", onUserInteract, { passive: true });
+    window.addEventListener("focusin", onUserInteract);
+
+    const timer = window.setTimeout(() => {
+      if (cancelled || window.scrollY > 30) {
+        cancelAll();
+        return;
+      }
+
+      isPeekingRef.current = true;
+      const startY = window.scrollY;
+      const peekDistance = Math.min(115, Math.round(window.innerHeight * 0.14));
+      const liftDuration = 540;
+      const holdDuration = 160;
+      const bounceDuration = 1150;
+      const startTime = performance.now();
+
+      const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+
+      // Natural damped 3-bounce drop curve (soft, tasteful ball physics)
+      const easeOutBounce = (t: number) => {
+        const n1 = 7.5625;
+        const d1 = 2.75;
+        if (t < 1 / d1) {
+          return n1 * t * t;
+        } else if (t < 2 / d1) {
+          const u = t - 1.5 / d1;
+          return n1 * u * u + 0.75;
+        } else if (t < 2.5 / d1) {
+          const u = t - 2.25 / d1;
+          return n1 * u * u + 0.9375;
+        } else {
+          const u = t - 2.625 / d1;
+          return n1 * u * u + 0.984375;
+        }
+      };
+
+      const step = (now: number) => {
+        if (cancelled) return;
+        const elapsed = now - startTime;
+
+        if (elapsed < liftDuration) {
+          const p = easeOutCubic(elapsed / liftDuration);
+          window.scrollTo({ top: startY + peekDistance * p, behavior: "auto" });
+          rafId = window.requestAnimationFrame(step);
+        } else if (elapsed < liftDuration + holdDuration) {
+          rafId = window.requestAnimationFrame(step);
+        } else if (elapsed < liftDuration + holdDuration + bounceDuration) {
+          const p = easeOutBounce(
+            (elapsed - liftDuration - holdDuration) / bounceDuration
+          );
+          window.scrollTo({
+            top: startY + peekDistance * (1 - p),
+            behavior: "auto",
+          });
+          rafId = window.requestAnimationFrame(step);
+        } else {
+          window.scrollTo({ top: startY, behavior: "auto" });
+          cancelAll();
+        }
+      };
+
+      rafId = window.requestAnimationFrame(step);
+    }, 3500);
+
+    return () => {
+      cancelAll();
+    };
+  }, [checkedAuth]);
+
+  // Hide "Scroll down to see live demo" hint as soon as the user scrolls down
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onScroll = () => {
+      if (isPeekingRef.current) return;
+      if (window.scrollY > 24) {
+        setHideScrollHint(true);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const dashboardHref =
     loggedInUser?.role === "SUPERADMIN" ? "/admin" : "/albums";
@@ -252,9 +322,9 @@ export default function LandingPage() {
       </header>
 
       <main className="flex w-full flex-1 flex-col">
-        {/* Split-Screen Hero: Full Breathing Room */}
-        <section className="landing-hero-bg w-full">
-          <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-8 px-4 py-10 sm:gap-10 sm:px-6 sm:py-14 lg:min-h-[calc(100vh-4rem)] lg:grid-cols-12 lg:gap-12 lg:px-8">
+        {/* Full-Viewport Split-Screen Hero */}
+        <section className="landing-hero-bg relative flex min-h-[calc(100svh-3.5rem)] w-full flex-col justify-between sm:min-h-[calc(100svh-4rem)]">
+          <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-center gap-8 px-5 py-10 sm:gap-10 sm:px-8 sm:py-12 lg:grid-cols-12 lg:gap-14 lg:px-14">
             {/* Left Hero Copy */}
             <div className="space-y-5 text-center sm:space-y-6 lg:col-span-7 lg:text-left">
               <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-rose-300/70 bg-rose-50/80 px-3 py-1 text-[11px] font-semibold text-rose-700 shadow-xs sm:gap-2 sm:px-3.5 sm:text-xs dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300">
@@ -495,72 +565,32 @@ export default function LandingPage() {
               )}
             </div>
           </div>
-        </section>
 
-        {/* How It Works — Cleanly Separated 7-Step Studio Workflow */}
-        <section
-          id="how-it-works"
-          className="landing-glow-1 w-full py-14 scroll-mt-16 sm:py-20 lg:py-24"
-        >
-          <div className="mx-auto w-full max-w-7xl space-y-8 px-4 sm:space-y-10 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-rose-600 dark:text-rose-400">
-                <Sparkles className="h-3.5 w-3.5" />
-                How It Works
-              </p>
-              <h2 className="mt-2 font-sans text-xl font-bold tracking-tight text-foreground sm:text-2xl md:text-3xl">
-                From Upload to Final Album in 7 Simple Steps
-              </h2>
-              <p className="mt-2 text-sm text-stone-600 dark:text-stone-300">
-                Click any step below to follow the complete wedding photography
-                studio workflow.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
-              {WORKFLOW_STEPS.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeWorkflowStep === item.step;
-                return (
-                  <button
-                    key={item.step}
-                    type="button"
-                    onClick={() => setActiveWorkflowStep(item.step)}
-                    className={cn(
-                      "group flex flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-200 hover:-translate-y-1 hover:shadow-md cursor-pointer sm:p-5",
-                      isActive
-                        ? "border-rose-400 bg-rose-50/85 shadow-sm ring-2 ring-rose-300/60 dark:border-rose-500/70 dark:bg-rose-950/35"
-                        : "border-border bg-card hover:border-rose-300 dark:hover:border-rose-500/40",
-                      item.step === 7 && "sm:col-span-2 lg:col-span-2",
-                    )}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={cn(
-                            "flex h-9 w-9 items-center justify-center rounded-xl",
-                            item.accent,
-                          )}
-                        >
-                          <Icon className="h-4.5 w-4.5" />
-                        </span>
-                        <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-stone-700 dark:text-stone-200">
-                          Step {item.step}
-                        </span>
-                      </div>
-                      <h3 className="mt-3.5 font-sans text-base font-bold text-foreground">
-                        {item.title}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
-                        {item.desc}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+          {/* Subtle Scroll-Down Hint Indicator (hides once user scrolls down) */}
+          <div
+            className={cn(
+              "relative flex justify-center pb-5 transition-all duration-300 sm:pb-7",
+              hideScrollHint
+                ? "pointer-events-none translate-y-2 opacity-0"
+                : "opacity-100"
+            )}
+          >
+            <a
+              href="#album-demo"
+              onClick={() => setHideScrollHint(true)}
+              className="group inline-flex items-center gap-2 rounded-full border border-purple-200/80 bg-white/80 px-4 py-1.5 text-xs font-semibold text-stone-700 shadow-sm backdrop-blur-xs transition-all hover:-translate-y-0.5 hover:border-rose-300 hover:text-rose-600 dark:border-white/15 dark:bg-zinc-900/75 dark:text-stone-200"
+            >
+              <span>Scroll down to see live demo</span>
+              <ChevronDown className="h-3.5 w-3.5 animate-bounce text-rose-500" />
+            </a>
           </div>
         </section>
+
+        {/* Live Animated Photo Selection → Wedding Album Showcase */}
+        <AlbumSelectionShowcase />
+
+        {/* Connected Vertical 7-Step Animated Workflow Journey */}
+        <WorkflowJourney />
 
         {/* Prepaid Credit Packs Pricing Showcase */}
         <section
