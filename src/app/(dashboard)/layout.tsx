@@ -8,9 +8,10 @@ import {
   ACCOUNT_INACTIVE_MESSAGE,
   AUTH_ACCOUNT_INACTIVE_EVENT,
   AUTH_UNAUTHORIZED_EVENT,
-  getStoredToken,
-  getStoredUser,
+  clearAuthSession,
+  setAuthSession,
 } from "@/lib/api-client";
+import { authService } from "@/services/auth.service";
 import type { AuthUser } from "@/types/auth.types";
 
 interface DashboardLayoutProps {
@@ -25,16 +26,26 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const [user, setUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
-    const token = getStoredToken();
-    const storedUser = getStoredUser();
+    let cancelled = false;
 
-    if (!token) {
-      router.replace("/login");
-      return;
-    }
-
-    setUser(storedUser);
-    setAuthorized(true);
+    authService
+      .getCurrentUser()
+      .then((me) => {
+        if (cancelled) return;
+        const authUser: AuthUser = {
+          email: me.email,
+          name: me.name,
+          role: String(me.role),
+        };
+        setAuthSession(authUser);
+        setUser(authUser);
+        setAuthorized(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        clearAuthSession();
+        router.replace("/login");
+      });
 
     const handleUnauthorized = () => {
       toast.error("Your session has expired. Please sign in again.", {
@@ -53,6 +64,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     window.addEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
     window.addEventListener(AUTH_ACCOUNT_INACTIVE_EVENT, handleAccountInactive);
     return () => {
+      cancelled = true;
       window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
       window.removeEventListener(
         AUTH_ACCOUNT_INACTIVE_EVENT,

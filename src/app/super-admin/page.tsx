@@ -46,7 +46,7 @@ export default function SuperAdminLoginPage() {
     try {
       const response = await authService.login(values);
       if (response.role !== "SUPERADMIN") {
-        clearAuthSession();
+        await authService.logout().catch(() => clearAuthSession());
         toast.error("Access denied. Super Admin account required.");
         return;
       }

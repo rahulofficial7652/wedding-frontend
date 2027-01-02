@@ -29,11 +29,8 @@ import {
   useAdminUsers,
   useUpdateUserStatus,
 } from "@/hooks/useAdmin";
-import {
-  getErrorMessage,
-  getStoredToken,
-  getStoredUser,
-} from "@/lib/api-client";
+import { getErrorMessage } from "@/lib/api-client";
+import { authService } from "@/services/auth.service";
 import {
   CREDIT_PACKS,
   WALLET_UPDATED_EVENT,
@@ -77,21 +74,27 @@ export default function AdminDashboardPage() {
   }, []);
 
   useEffect(() => {
-    const token = getStoredToken();
-    const user = getStoredUser();
+    let cancelled = false;
 
-    if (!token) {
-      router.replace("/login");
-      return;
-    }
+    authService
+      .getCurrentUser()
+      .then((user) => {
+        if (cancelled) return;
+        if (user.role !== "SUPERADMIN") {
+          router.replace("/albums");
+          return;
+        }
+        setCurrentUserEmail(user.email);
+        setAuthorized(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        router.replace("/login");
+      });
 
-    if (user?.role !== "SUPERADMIN") {
-      router.replace("/albums");
-      return;
-    }
-
-    setCurrentUserEmail(user.email);
-    setAuthorized(true);
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   useEffect(() => {

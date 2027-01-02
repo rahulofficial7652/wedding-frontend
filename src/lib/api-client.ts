@@ -1,24 +1,15 @@
 import { ApiError, type ErrorResponse } from "@/types/api.types";
 import type { AuthUser } from "@/types/auth.types";
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(/\/+$/, "") ?? "";
 
-const TOKEN_STORAGE_KEY = "wedding_album_jwt_token";
 const USER_STORAGE_KEY = "wedding_album_auth_user";
 
 export const AUTH_UNAUTHORIZED_EVENT = "wedding-album:unauthorized";
 export const AUTH_ACCOUNT_INACTIVE_EVENT = "wedding-album:account-inactive";
 export const ACCOUNT_INACTIVE_MESSAGE =
   "Your account is pending admin activation or suspended. Contact support.";
-
-export function getStoredToken(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
 
 export function getStoredUser(): AuthUser | null {
   if (typeof window === "undefined") return null;
@@ -52,11 +43,17 @@ export function getStoredUser(): AuthUser | null {
   }
 }
 
-export function setAuthSession(token: string, user: AuthUser): void {
+export function setAuthSession(user: AuthUser): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
-    window.localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+    window.localStorage.setItem(
+      USER_STORAGE_KEY,
+      JSON.stringify({
+        email: user.email,
+        name: user.name,
+        role: user.role,
+      })
+    );
   } catch {
     // Ignore storage quota errors in private browsing
   }
@@ -65,7 +62,6 @@ export function setAuthSession(token: string, user: AuthUser): void {
 export function clearAuthSession(): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
     window.localStorage.removeItem(USER_STORAGE_KEY);
   } catch {
     // Ignore storage errors
@@ -110,15 +106,16 @@ function buildUrl(
   query?: Record<string, string | number | boolean | undefined | null>
 ): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  const url = new URL(`${API_BASE_URL}${normalizedPath}`);
+  const searchParams = new URLSearchParams();
   if (query) {
     for (const [key, value] of Object.entries(query)) {
       if (value !== undefined && value !== null && value !== "") {
-        url.searchParams.set(key, String(value));
+        searchParams.set(key, String(value));
       }
     }
   }
-  return url.toString();
+  const qs = searchParams.toString();
+  return qs ? `${normalizedPath}?${qs}` : normalizedPath;
 }
 
 export async function apiRequest<T>(
@@ -138,13 +135,6 @@ export async function apiRequest<T>(
   const requestHeaders = new Headers(headers);
   if (body !== undefined && !requestHeaders.has("Content-Type")) {
     requestHeaders.set("Content-Type", "application/json");
-  }
-
-  if (!skipAuth) {
-    const token = getStoredToken();
-    if (token) {
-      requestHeaders.set("Authorization", `Bearer ${token}`);
-    }
   }
 
   let response: Response;

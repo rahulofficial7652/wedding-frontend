@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { getErrorMessage, setAuthSession } from "@/lib/api-client";
 import { authService } from "@/services/auth.service";
 
 function OAuthCallbackContent() {
@@ -14,32 +15,47 @@ function OAuthCallbackContent() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    const errorParam =
-      searchParams.get("error") ?? searchParams.get("message");
-    const token = searchParams.get("token");
+    const errorParam = searchParams.get("error");
+    const messageParam = searchParams.get("message");
 
-    if (errorParam) {
-      setErrorMessage(errorParam);
-      toast.error(errorParam, { id: "google-oauth-error" });
+    // 1. Readable message ko priority do (raw ACCOUNT_INACTIVE code se pehle)
+    if (errorParam || messageParam) {
+      const displayError =
+        messageParam ||
+        (errorParam === "ACCOUNT_INACTIVE"
+          ? "Your account is pending admin approval or suspended."
+          : errorParam) ||
+        "Google sign-in failed.";
+      setErrorMessage(displayError);
+      toast.error(displayError, { id: "google-oauth-error" });
       return;
     }
 
-    if (!token) {
-      setErrorMessage("Missing sign-in token. Please try signing in with Google again.");
-      return;
-    }
+    // 2. Cookie se logged-in user verify karo
+    let cancelled = false;
+    authService
+      .getCurrentUser()
+      .then((user) => {
+        if (cancelled) return;
+        setAuthSession(user);
+        toast.success(`Welcome back, ${user.name}!`, {
+          id: "google-oauth-success",
+        });
+        router.replace(authService.getPostAuthRoute(user.role));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        const msg = getErrorMessage(
+          err,
+          "Google sign-in session not found. Please try again."
+        );
+        setErrorMessage(msg);
+        toast.error(msg, { id: "google-oauth-error" });
+      });
 
-    const result = authService.completeGoogleLoginFromToken(token);
-    if (!result.ok) {
-      setErrorMessage(result.error);
-      toast.error(result.error, { id: "google-oauth-error" });
-      return;
-    }
-
-    toast.success(`Welcome back, ${result.user.name}!`, {
-      id: "google-oauth-success",
-    });
-    router.replace(result.redirectTo);
+    return () => {
+      cancelled = true;
+    };
   }, [router, searchParams]);
 
   if (errorMessage) {

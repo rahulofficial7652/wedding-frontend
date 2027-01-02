@@ -16,18 +16,25 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
   async rewrites() {
+    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(
+      /\/+$/,
+      ""
+    );
+    if (!apiBaseUrl) {
+      return [];
+    }
     return [
       {
         source: "/api/:path*",
-        destination: "https://run.app*",
+        destination: `${apiBaseUrl}/api/:path*`,
       },
       {
         source: "/oauth2/:path*",
-        destination: "https://run.app*",
+        destination: `${apiBaseUrl}/oauth2/:path*`,
       },
       {
         source: "/login/oauth2/:path*",
-        destination: "https://run.app*",
+        destination: `${apiBaseUrl}/login/oauth2/:path*`,
       },
     ];
   },

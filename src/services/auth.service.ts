@@ -3,17 +3,13 @@ import {
   clearAuthSession,
   setAuthSession,
 } from "@/lib/api-client";
-import {
-  completeGoogleLoginFromToken,
-  consumeGoogleOAuthTokenFromLocation,
-  getGoogleLoginUrl,
-  startGoogleLogin,
-} from "@/lib/google-auth";
+import { getGoogleLoginUrl, startGoogleLogin } from "@/lib/google-auth";
 import { ApiError, type MessageResponse } from "@/types/api.types";
 import type {
   AuthUser,
   LoginRequestDTO,
   LoginResponseDTO,
+  MeResponseDTO,
   SignupRequestDTO,
   SignupResponseDTO,
 } from "@/types/auth.types";
@@ -34,7 +30,7 @@ export const authService = {
       body: payload,
       skipAuth: true,
     });
-    setAuthSession(response.token, {
+    setAuthSession({
       email: response.email,
       name: response.name,
       role: response.role,
@@ -53,21 +49,7 @@ export const authService = {
   async signupAndAuthenticate(
     payload: SignupRequestDTO
   ): Promise<SignupAuthResult> {
-    const created = await authService.signup(payload);
-
-    if (created.token) {
-      const user: AuthUser = {
-        email: created.email,
-        name: created.name,
-        role: String(created.role),
-      };
-      setAuthSession(created.token, user);
-      return {
-        authenticated: true,
-        user,
-        redirectTo: getPostAuthRoute(user.role),
-      };
-    }
+    await authService.signup(payload);
 
     try {
       const session = await authService.login({
@@ -104,8 +86,12 @@ export const authService = {
   getPostAuthRoute,
   getGoogleLoginUrl,
   startGoogleLogin,
-  completeGoogleLoginFromToken,
-  consumeGoogleOAuthTokenFromLocation,
+
+  async getCurrentUser(): Promise<MeResponseDTO> {
+    return apiRequest<MeResponseDTO>("/api/v1/auth/me", {
+      method: "GET",
+    });
+  },
 
   async logout(): Promise<MessageResponse> {
     try {
