@@ -68,6 +68,7 @@ export function useBatchUpload(albumId: string) {
   const [queue, setQueue] = useState<UploadQueueItem[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const isRunningRef = useRef(false);
+  const cancelledRef = useRef(false);
 
   const updateItem = useCallback(
     (localId: string, patch: Partial<UploadQueueItem>) => {
@@ -83,6 +84,7 @@ export function useBatchUpload(albumId: string) {
   const processBatchEntries = useCallback(
     async (entries: UploadQueueItem[]) => {
       if (entries.length === 0) return;
+      cancelledRef.current = false;
       isRunningRef.current = true;
       setIsUploading(true);
 
@@ -92,11 +94,13 @@ export function useBatchUpload(albumId: string) {
       try {
         // Split into backend-compliant chunks of at most 100 files
         for (let offset = 0; offset < entries.length; offset += MAX_BATCH_SIZE) {
+          if (cancelledRef.current) break;
           const chunk = entries.slice(offset, offset + MAX_BATCH_SIZE);
           const prepared: PreparedQueueEntry[] = [];
 
           // Step 1: Client-side HTML5 Canvas WebP thumbnail generation
           await runWithConcurrency(chunk, PROCESS_CONCURRENCY, async (item) => {
+            if (cancelledRef.current) return;
             updateItem(item.localId, {
               status: "processing",
               progress: 5,
@@ -120,7 +124,7 @@ export function useBatchUpload(albumId: string) {
             }
           });
 
-          if (prepared.length === 0) {
+          if (prepared.length === 0 || cancelledRef.current) {
             continue;
           }
 
@@ -200,6 +204,7 @@ export function useBatchUpload(albumId: string) {
             presignedItems,
             UPLOAD_CONCURRENCY,
             async ({ photoId, uploadUrl, entry }) => {
+              if (cancelledRef.current) return;
               try {
                 await photoService.uploadToPresignedUrl(
                   uploadUrl,
@@ -379,6 +384,16 @@ export function useBatchUpload(albumId: string) {
     setQueue([]);
   }, []);
 
+  const cancelUpload = useCallback(() => {
+    cancelledRef.current = true;
+    isRunningRef.current = false;
+    setIsUploading(false);
+    setQueue([]);
+    void queryClient.invalidateQueries({ queryKey: photoKeys.album(albumId) });
+    void queryClient.invalidateQueries({ queryKey: albumKeys.detail(albumId) });
+    toast.info("Upload cancelled");
+  }, [albumId, queryClient]);
+
   const stats = useMemo(() => {
     const total = queue.length;
     const completed = queue.filter((i) => i.status === "completed").length;
@@ -402,5 +417,6 @@ export function useBatchUpload(albumId: string) {
     retryAllFailed,
     clearCompleted,
     clearQueue,
+    cancelUpload,
   };
 }
