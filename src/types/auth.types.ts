@@ -31,3 +31,14 @@ export interface AuthUser {
   name: string;
   role: string;
 }
+
+export interface MeResponseDTO {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole | string;
+  active: boolean;
+  maxAlbums: number | null;
+  maxStorageMb: number | null;
+  planExpiresAt: string | null;
+}

@@ -36,8 +36,6 @@ import { MagicCard } from "@/components/ui/magic-card";
 import {
   clearAuthSession,
   getErrorMessage,
-  getStoredToken,
-  getStoredUser,
 } from "@/lib/api-client";
 import { CREDIT_PACKS } from "@/lib/credit-wallet";
 import { cn } from "@/lib/utils";
@@ -60,25 +58,32 @@ export default function LandingPage() {
   const isPeekingRef = useRef(false);
 
   useEffect(() => {
-    const oauthResult = authService.consumeGoogleOAuthTokenFromLocation();
-    if (oauthResult) {
-      if (oauthResult.ok) {
-        toast.success(`Welcome back, ${oauthResult.user.name}! 💕`);
-        router.replace(oauthResult.redirectTo);
-        return;
-      }
-      toast.error(oauthResult.error);
-    }
+    let cancelled = false;
 
-    const token = getStoredToken();
-    const user = getStoredUser();
-    if (token && user) {
-      setLoggedInUser(user);
-    } else {
-      setLoggedInUser(null);
-    }
-    setCheckedAuth(true);
-  }, [router]);
+    authService
+      .getCurrentUser()
+      .then((user) => {
+        if (cancelled) return;
+        setLoggedInUser({
+          email: user.email,
+          name: user.name,
+          role: String(user.role),
+        });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setLoggedInUser(null);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setCheckedAuth(true);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Subtle one-time "peek" scroll nudge after 3.5s so visitors notice content below
   useEffect(() => {

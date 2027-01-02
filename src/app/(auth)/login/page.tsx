@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Camera, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { GoogleAuthButton } from "@/components/common/GoogleAuthButton";
@@ -29,17 +29,6 @@ import { authService } from "@/services/auth.service";
 export default function LoginPage() {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    const oauthResult = authService.consumeGoogleOAuthTokenFromLocation();
-    if (!oauthResult) return;
-    if (oauthResult.ok) {
-      toast.success(`Welcome back, ${oauthResult.user.name}`);
-      router.replace(oauthResult.redirectTo);
-    } else {
-      toast.error(oauthResult.error);
-    }
-  }, [router]);
 
   const {
     register,
